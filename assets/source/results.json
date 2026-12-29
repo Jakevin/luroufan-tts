@@ -1,0 +1,40 @@
+{
+  "reading": {
+    "sentences": 10254,
+    "single_character": 80.18,
+    "rules": 93.74,
+    "mili_yomi_zh": 98.53
+  },
+  "listening": {
+    "test_zh": {
+      "utterances": 2020,
+      "suqing": {
+        "q8_0": 1.533
+      },
+      "luchuan": {
+        "q8_0": 1.704
+      },
+      "linxi": {
+        "q8_0": 1.493
+      }
+    },
+    "hardcase": {
+      "utterances": 400,
+      "suqing": {
+        "q8_0": 6.222
+      },
+      "luchuan": {
+        "q8_0": 6.554
+      },
+      "linxi": {
+        "q8_0": 6.578
+      }
+    }
+  },
+  "speed": {
+    "sentences": 50,
+    "browser_relaxed_simd": 31.5,
+    "browser_simd": 29.6,
+    "native": 26.5
+  }
+}
