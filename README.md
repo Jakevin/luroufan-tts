@@ -3,7 +3,7 @@
 </p>
 
 <p align="center">
-  <strong>luroufan-tts v2</strong> — 純 <code>chibi-tts</code>／<code>chibi-runtime</code> 台灣國語端側語音合成（總下載僅 <code>3.33 MiB</code>／gzip <code>3.02 MiB</code>，瀏覽器離線合成 24 kHz 語音）
+  <strong>luroufan-tts v3</strong> — 100% 從頭訓練台灣國語純 <code>chibi-tts</code>／<code>chibi-runtime</code> 端側語音合成（總下載僅 <code>3.33 MiB</code>／gzip <code>3.02 MiB</code>，瀏覽器離線合成 24 kHz 語音）
 </p>
 
 <p align="center">
@@ -17,7 +17,7 @@
 
 ## v2 架構亮點（純 `chibi-tts` + 台灣原生 `luroufan-yomi`）
 
-`luroufan-tts` v2.1 已將執行期與前端重寫為純 `chibi-tts`／`chibi-runtime` + 台灣原生 `luroufan-yomi`（移除 `jieba`、`OpenCC` 與 `lexicon.bin`）：
+`luroufan-tts` v3 為 **100% 純 `chibi-tts`／`chibi-runtime` + 台灣原生 `luroufan-yomi` v2.1**（零 `mili-tts`／AISHELL-3 權重、零 `jieba`／`OpenCC`／`lexicon.bin`）：
 
 1. **純 Rust 台灣原生前端 `crates/yomi`（`luroufan-yomi` v2.1）**
    - 2.15M 參數 6 層 RoPE Transformer（`emb=64`, `d=192`, `6L`, `heads=4`, `ff=384`, GELU，`char_vocab=4,340`），直接輸入繁體中文並預測台灣音節、聲調與韻律斷句（`#1`；`#2` 僅限 `、` / `：` 標點）。
@@ -25,10 +25,14 @@
    - 驗證集準確率（`runs/v2_yomi_v2/best.pt`）：`syl=99.80%`, `tone=99.36%`, `both=99.26%`, `brk=93.06%`。
    - 測試集準確率（42 句難題，862 漢字，`q4_1` 與 `q8_0` 無損對齊）：`syl=99.07%`, `tone=98.26%`, **`both=98.26%`**, **`brk=94.90%`**, `spurious_#2=0`。
 
-2. **v2.1 正式版架構（純執行期＋台灣原生前端＋已驗證女聲權重）**
-   - 執行期與前端已 100% 切換為純 `chibi-runtime` WASM（`322 KiB`）＋台灣原生 `luroufan-yomi` v2.1（`1.39 MiB`），總下載 **`3.33 MiB` raw / `3.02 MiB` gzip**（較 v1 `4.35 MiB` 縮減 **23%**）。
-   - 因單講者 755 句從頭訓練音素覆蓋不足（僅涵蓋 753 / ~1,250 國語音節組合），聲學權重採用已驗證咬字準確的 v1 台灣女聲 `luroufan-girl-tw-q2_lm.gguf`（`1.63 MiB`）；後續規劃改用 CV25 台灣多講者（35k–47k 句）從頭預訓練完整純 `chibi-tts` 台灣基底。
-   - *先前實驗紀錄（單講者 `step_006000` 從頭訓練，`eval_tw_20.txt`）*：PyTorch `f32` `tw_prob=0.8017`、WASM `q4_1` `0.8121`、WASM `q2_lm` `0.7811`（雖口音分數高但未見音節發音不準，故暫不採用於預覽）。
+2. **v3 100% 純台灣語料從頭訓練聲學模型（零外部基底權重）**
+   - **Stage 1（50 講者台灣基底，`runs/v3_tw_base/`）**：以 CV25 台灣口音 Top 50 乾淨講者（`36,740` 句 train / `794` 句 val / `399` 句 test，涵蓋 `1,152` 種音節×聲調組合，CC0-1.0）從頭訓練至 `step_028000`（`step_024000` pre-GAN `pred_mel=0.7461`、`step_028000` `pred_mel=0.7708`, `pitch=1.954 ST`, `ev20 tw_prob=0.8597`）。
+   - **Stage 2（`luroufan_girl` 專化，`runs/v3_girl_ft/`）**：接續 `step_028000` 於 929 句女聲語料微調至 **`step_029500`**（PyTorch `f32`: `pred_mel=0.8193`, `voicing=96.01%`, `ev20 tw_prob=0.9020`, `rev10 tw_prob=0.9042`）。
+   - **WASM `relaxed` 量化實測（`eval_tw_20.txt` 20 句）**：
+     - `luroufan-girl-v3-q2_lm.gguf`（`1.63 MiB`，網頁版）：**`tw_prob=0.8098`**、`73.4× RT`（對照 v1 `q2_lm` `0.5868`，提升 **+0.223**！）
+     - `luroufan-girl-v3-q2_mixed.gguf`（`2.26 MiB`）：**`tw_prob=0.8719`**、`83.0× RT`
+     - `luroufan-girl-v3-q4_1.gguf`（`2.96 MiB`）：**`tw_prob=0.8933`**、`89.6× RT`（對照 v1 `q4_1` `0.7633`，提升 **+0.130**！）
+     - `luroufan-girl-v3-q8_0.gguf`（`4.82 MiB`）
 
 3. **WebAssembly 極致瘦身（較 v1 再縮 33%）**
 

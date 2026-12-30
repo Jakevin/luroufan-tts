@@ -3,9 +3,9 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <title>luroufan-tts：台灣國語端側語音合成</title>
-<meta name="description" content="輸入一句台灣中文，瀏覽器直接在本地唸出來。純 chibi-runtime 執行期＋台灣原生前端，首次下載僅 3.33 MiB（gzip 3.02 MiB），文字不會離開你的裝置。">
+<meta name="description" content="輸入一句台灣中文，瀏覽器直接在本地唸出來。100% 從頭訓練台灣國語純 chibi-tts（v3），首次下載僅 3.33 MiB（gzip 3.02 MiB），文字不會離開你的裝置。">
 <meta property="og:title" content="luroufan-tts：台灣國語端側語音合成">
-<meta property="og:description" content="輸入一句台灣中文，瀏覽器直接在本地唸出來。純 chibi-runtime 執行期＋台灣原生前端，首次下載僅 3.33 MiB（gzip 3.02 MiB），文字不會離開你的裝置。">
+<meta property="og:description" content="輸入一句台灣中文，瀏覽器直接在本地唸出來。100% 從頭訓練台灣國語純 chibi-tts（v3），首次下載僅 3.33 MiB（gzip 3.02 MiB），文字不會離開你的裝置。">
 <meta property="og:image" content="https://luroufan-tts.jakevin.uk/banner.png">
 <meta name="theme-color" content="#1c6b4a">
 <link rel="alternate" hreflang="zh-Hant" href="https://luroufan-tts.jakevin.uk/">
@@ -48,14 +48,14 @@
   </section>
 
   <section class="facts">
-    <div><strong>3.33 MiB</strong><p>總下載大小（gzip 3.02 MiB）：WASM 322 KiB＋台灣前端 1.39 MiB＋2-bit 女聲 1.63 MiB。</p></div>
-    <div><strong>台灣原生前端</strong><p>自研 6 層 <code>luroufan-yomi</code>（2.15M 參數，<code>brk=94.9%</code>），零 jieba／OpenCC／外部詞典。</p></div>
+    <div><strong>3.33 MiB</strong><p>總下載大小（gzip 3.02 MiB）：WASM 322 KiB＋台灣前端 1.39 MiB＋2-bit v3 女聲 1.63 MiB。</p></div>
+    <div><strong>100% 台灣語料</strong><p>CV25 台灣 50 講者（36,740 句 CC0）從頭預訓練，零北方口音基底權重。</p></div>
     <div><strong>純前端運行</strong><p>純 <code>chibi-tts</code> / <code>chibi-runtime</code> WebAssembly 離線合成 24 kHz 語音。</p></div>
   </section>
 
   <section>
     <h2>運作方式</h2>
-    <p>v2.1 採用純 <code>chibi-runtime</code> 執行期與台灣原生繁體前端 <code>luroufan-yomi</code> v2.1（6 層 RoPE Transformer，<code>q4_1</code> 1.39 MiB＋31.2 KiB OOV 回退表＋台灣高頻詞覆寫，零 <code>jieba</code>／<code>OpenCC</code>／<code>lexicon.bin</code>）。先完成台灣文本正規化（電話、新台幣、公制單位、攝氏溫度、時間）與讀音斷句預測，再交由已驗證發音準確的 2-bit <code>chibi-tts</code> 台灣女聲權重（<code>luroufan-girl-tw-q2_lm.gguf</code>，1.63 MiB）生成 24 kHz 語音。</p>
+    <p>v3 採用 <strong>100% 純 <code>chibi-tts</code>／<code>chibi-runtime</code></strong> 架構，完全不使用任何外部預訓練語音權重。台灣原生繁體前端 <code>luroufan-yomi</code> v2.1（6 層 RoPE Transformer，<code>q4_1</code> 1.39 MiB＋31.2 KiB OOV 回退表＋台灣高頻詞覆寫，零 <code>jieba</code>／<code>OpenCC</code>／<code>lexicon.bin</code>）先完成文本正規化與讀音斷句預測，再交由 50 位台灣講者從頭預訓練並專化至 <code>luroufan_girl</code> 的 2-bit 女聲模型（<code>Q2_LM</code> 1.63 MiB）生成 24 kHz 語音。</p>
     <a class="figure" href="architecture.png"><img src="architecture.png" alt="從文字到聲音：台灣原生讀音前端、詞元、聲學模型、音高與波形" width="1800" height="1180" loading="lazy"></a>
   </section>
 
@@ -68,8 +68,8 @@
 
   <section>
     <h2>台灣國語聲音模型</h2>
-    <p>本網頁示範載入純 <code>chibi-runtime</code>（322 KiB）與台灣原生前端 <code>luroufan-yomi</code> v2.1（1.39 MiB），搭配發音已驗證的 2-bit <strong>滷肉飯女聲（<code>luroufan-girl-tw-q2_lm.gguf</code>，1.63 MiB）</strong>以兼顧體積與咬字準確；更高精度的 <code>Q2_MIXED</code>、<code>Q4_1</code> 與 <code>Q8_0</code> 收錄於 <a href="https://huggingface.co/Jakevin/luroufan-tts">Hugging Face</a>。</p>
-    <p>聲學權重沿用 v1 微調自 <a href="https://huggingface.co/datasets/JacobLinCool/common_voice_25_zh-TW_taiwan_accent">Common Voice 25 zh-TW 台灣口音版</a>（CC0-1.0）之單一高品質女聲講者；後續將以 CV25 多講者台灣語料從頭預訓練完整純 <code>chibi-tts</code> 台灣基底。詳細流程與數據見 <a href="https://github.com/Jakevin/luroufan-tts">GitHub</a>。</p>
+    <p>本網頁示範載入純 <code>chibi-runtime</code>（322 KiB）、台灣原生前端 <code>luroufan-yomi</code> v2.1（1.39 MiB）與 2-bit <strong>滷肉飯女聲 v3（<code>luroufan-girl-v3-q2_lm.gguf</code>，1.63 MiB）</strong>（WASM 台灣口音分數 <code>0.81</code>）；更高精度的 <code>Q2_MIXED</code>（2.26 MiB，<code>0.87</code>）、<code>Q4_1</code>（2.96 MiB，<code>0.89</code>）與 <code>Q8_0</code>（4.82 MiB）收錄於 <a href="https://huggingface.co/Jakevin/luroufan-tts">Hugging Face</a>。</p>
+    <p>聲學模型 100% 使用 <a href="https://huggingface.co/datasets/JacobLinCool/common_voice_25_zh-TW_taiwan_accent">Common Voice 25 zh-TW 台灣口音版</a>（CC0-1.0）Top 50 乾淨講者（36,740 句）從頭預訓練，再專化至單一高品質女聲講者 <code>luroufan_girl</code>（929 句）。詳細流程與數據見 <a href="https://github.com/Jakevin/luroufan-tts">GitHub</a>。</p>
   </section>
 
   <section>

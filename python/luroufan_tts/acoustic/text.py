@@ -16,17 +16,28 @@ SYMBOLS = (
     "iang", "ing", "iong", "uan", "un", "uang", "ueng", "üan", "ün", "er", "ir", "iz",
 )
 SYMBOL_TO_ID = {s: i for i, s in enumerate(SYMBOLS)}
+SPECIALS = SYMBOLS[:5]
+PUNCTUATION = SYMBOLS[5:13]
 INITIALS = SYMBOLS[13:34]
-VOWELS = SYMBOLS[34:]
-PHONE_IDS = frozenset(SYMBOL_TO_ID[s] for s in INITIALS + VOWELS)
+FINALS = SYMBOLS[34:]
+PHONES = INITIALS + FINALS
+VOWELS = FINALS
+INITIAL_SET = frozenset(INITIALS)
+FINAL_SET = frozenset(FINALS)
+PHONE_SET = frozenset(PHONES)
+PUNCTUATION_SET = frozenset(PUNCTUATION)
+VOWEL_SET = frozenset(VOWELS)
+PHONE_IDS = frozenset(SYMBOL_TO_ID[s] for s in PHONES)
 VOWEL_IDS = frozenset(SYMBOL_TO_ID[s] for s in VOWELS)
 # Wire-format layout identifier expected by crates/tts/src/layout.rs (LAYOUT_ZH_L1_1)
 LAYOUT = "zh-l1-1"
 DEVOICE = "none"
 PITCH_VALUES = 6
+PAD = "<pad>"
 BOS = "<bos>"
 EOS = "<eos>"
-PAD = "<pad>"
+SP = "<sp>"
+UNK = "<unk>"
 
 
 def identity() -> dict:
