@@ -7,6 +7,7 @@ ground truth into gitignored `data/v2_yomi/`.
 """
 from __future__ import annotations
 
+import argparse
 import glob
 import json
 import random
@@ -92,13 +93,13 @@ def is_clean_cjk(text: str, min_han: int = 2, max_len: int = 60) -> bool:
     return min_han <= han <= max_len
 
 
-def run_batch(texts: list[str], batch_size: int = 2000) -> list[dict]:
+def run_batch(frontend_bin: Path, texts: list[str], batch_size: int = 2000) -> list[dict]:
     results: list[dict] = []
     for start in range(0, len(texts), batch_size):
         chunk = texts[start : start + batch_size]
         payload = "\n".join(json.dumps({"text": t}, ensure_ascii=False) for t in chunk) + "\n"
         proc = subprocess.run(
-            [str(ZH_FRONTEND_BIN), "--batch-jsonl", "--yomi", str(YOMI_TEACHER)],
+            [str(frontend_bin), "--batch-jsonl", "--yomi", str(YOMI_TEACHER)],
             input=payload,
             text=True,
             capture_output=True,
@@ -110,6 +111,56 @@ def run_batch(texts: list[str], batch_size: int = 2000) -> list[dict]:
         for ln in lines:
             results.append(json.loads(ln))
     return results
+
+
+def load_jieba_words(jieba_zlib_path: Path, s2twp, limit: int = 35000) -> list[str]:
+    raw = zlib.decompress(jieba_zlib_path.read_bytes()).decode("utf-8", errors="ignore")
+    words: list[tuple[int, str]] = []
+    seen: set[str] = set()
+    for line in raw.splitlines():
+        parts = line.strip().split()
+        if not parts:
+            continue
+        w_simp = parts[0]
+        if not (2 <= len(w_simp) <= 4):
+            continue
+        freq = int(parts[1]) if len(parts) >= 2 and parts[1].isdigit() else 1
+        w = s2twp(w_simp)
+        if not (2 <= len(w) <= 4) or not ALLOWED_RE.match(w) or any(c in PUNCT_KEEP for c in w):
+            continue
+        if w in seen:
+            continue
+        seen.add(w)
+        words.append((freq, w))
+    words.sort(key=lambda x: -x[0])
+    return [w for _, w in words[:limit]]
+
+
+def synthesize_word_boundary_sentences(
+    words: list[str], count: int, rng: random.Random, seen_test: set[str]
+) -> list[str]:
+    """Build natural-length multi-word sentences so the neural frontend learns crisp #1 word boundaries."""
+    out: set[str] = set()
+    # Oversample higher-frequency words while still covering the full list.
+    top_words = words[: min(6000, len(words))]
+    end_puncts = ["。", "。", "。", "。", "？", "！"]
+    attempts = 0
+    while len(out) < count and attempts < count * 3:
+        attempts += 1
+        n_words = rng.randint(4, 8)
+        chosen: list[str] = []
+        for k in range(n_words):
+            pool = top_words if (rng.random() < 0.45 and top_words) else words
+            chosen.append(rng.choice(pool))
+        # Optionally insert a comma around the middle
+        if n_words >= 5 and rng.random() < 0.65:
+            split = rng.randint(2, n_words - 2)
+            sent = "".join(chosen[:split]) + "，" + "".join(chosen[split:]) + rng.choice(end_puncts)
+        else:
+            sent = "".join(chosen) + rng.choice(end_puncts)
+        if is_clean_cjk(sent, min_han=6, max_len=32) and sent not in seen_test:
+            out.add(sent)
+    return sorted(out)
 
 
 def extract_aligned(text: str, out: dict) -> tuple[list[str], list[int], list[int]] | None:
@@ -133,8 +184,7 @@ def extract_aligned(text: str, out: dict) -> tuple[list[str], list[int], list[in
                 b_arr[last_char_idx] = 1
             continue
         if sym == "#2":
-            if last_char_idx >= 0:
-                b_arr[last_char_idx] = 2
+            # Clamp neural targets strictly to {0, 1}; #2 comes exclusively from `、` / `：` punctuation.
             continue
         sp = spans[i]
         if sp is None:
@@ -174,7 +224,16 @@ def s2t_converter():
 
 
 def main() -> None:
-    OUT_DIR.mkdir(parents=True, exist_ok=True)
+    ap = argparse.ArgumentParser()
+    ap.add_argument("--frontend-bin", type=Path, default=ZH_FRONTEND_BIN)
+    ap.add_argument("--compile-data-dir", type=Path, default=Path("zh_frontend/tools"))
+    ap.add_argument("--jieba-dict", type=Path, default=None)
+    ap.add_argument("--word-sentences", type=int, default=35000)
+    ap.add_argument("--out-dir", type=Path, default=OUT_DIR)
+    args = ap.parse_args()
+
+    out_dir: Path = args.out_dir
+    out_dir.mkdir(parents=True, exist_ok=True)
     rng = random.Random(42)
 
     # 1. Build test sentences (strictly held out)
@@ -204,7 +263,7 @@ def main() -> None:
     print(f"Unique clean CV25 sentences: {len(cv_list):,}")
 
     # 3. Synthesize targeted Taiwan overrides / polyphone / 和-compound / sandhi sentences
-    sys.path.insert(0, str(Path("zh_frontend/tools").resolve()))
+    sys.path.insert(0, str(args.compile_data_dir.resolve()))
     import compile_data  # type: ignore
 
     s2twp = s2t_converter()
@@ -272,24 +331,38 @@ def main() -> None:
         "真的假的蛤？", "蛤？你說什麼？", "我要一碗蛤蜊湯。", "這隻蛤蟆好大。",
         "今天星期三，記得把垃圾拿去丟掉。", "星期五晚上要去夜市。", "研究方法非常重要。",
         "這家店的滷肉飯和蚵仔煎超好吃。", "買一碗肉燥飯和甜不辣，再配一杯草仔粿。",
+        "牛仔褲穿起來很舒服。", "法國和俄羅斯的時差大概差幾個小時。", "不然趕不上早上的會議。",
+        "這個研究不要重創團隊士氣。", "子彈打中目標。", "兩個人很久沒有見面。",
+        "我們去西門町逛街。", "記得倒垃圾。", "把垃圾拿去倒。", "今天下午兩點開會。",
+        "這個步驟很重要。", "目前氣溫二十六度。", "台北到高雄搭高鐵很快。", "一杯新台幣六十五元。",
+        "台北一百零一見面。", "星期一、星期二、星期三、星期四、星期五、星期六、星期日。",
+        "十一、十二、十五、二十、二十六、三十五、四十八、五十、六十五、七十、八十、九十九。",
+        "下午三點十分，晚上八點半，早上七點十五分。", "距離五公里，重量三公斤，長度兩公尺。",
     ]
     for s in poly_drills:
         nt = normalize_punct(s)
         if is_clean_cjk(nt) and nt not in seen_test:
             synth_texts.add(nt)
 
+    if args.jieba_dict and args.jieba_dict.is_file() and args.word_sentences > 0:
+        s2twp_fn = s2twp
+        jieba_words = load_jieba_words(args.jieba_dict, s2twp_fn, limit=35000)
+        wb_sents = synthesize_word_boundary_sentences(jieba_words, args.word_sentences, rng, seen_test)
+        print(f"Loaded {len(jieba_words):,} jieba words -> synthesized {len(wb_sents):,} word-boundary sentences")
+        synth_texts.update(wb_sents)
+
     synth_list = sorted(synth_texts - cv_texts - seen_test)
-    print(f"Targeted Taiwan synthetic sentences: {len(synth_list):,}")
+    print(f"Targeted Taiwan + word-boundary synthetic sentences: {len(synth_list):,}")
 
     # 4. Also build BMP single-char OOV fallback table (0x4E00..=0x9FFF)
     bmp_chars = [chr(cp) for cp in range(0x4E00, 0xA000)]
     print(f"Labeling {len(bmp_chars):,} BMP single chars for OOV fallback...")
-    bmp_outs = run_batch(bmp_chars, batch_size=3000)
+    bmp_outs = run_batch(args.frontend_bin, bmp_chars, batch_size=3000)
 
     # 5. Label train/val/test sentences
     all_texts = test_texts + cv_list + synth_list
     print(f"Labeling {len(all_texts):,} total sentences with zh-frontend teacher...")
-    all_outs = run_batch(all_texts, batch_size=2000)
+    all_outs = run_batch(args.frontend_bin, all_texts, batch_size=2000)
 
     aligned_test, aligned_pool = [], []
     base_syl_counter = Counter()
@@ -326,9 +399,9 @@ def main() -> None:
         else:
             bmp_entries.append(("", 0))
 
-    # Build vocab.json (chars sorted, specials first)
+    # Build vocab.json (chars appearing >= 2 times, specials first)
     specials = ["<pad>", "<unk>"]
-    kept_chars = sorted(ch for ch in char_counter if ch not in specials)
+    kept_chars = sorted(ch for ch, cnt in char_counter.items() if cnt >= 2 and ch not in specials)
     # Include all punctuation in PUNCT_KEEP so punctuation is always known
     for p in sorted(PUNCT_KEEP):
         if p not in kept_chars:
@@ -342,11 +415,11 @@ def main() -> None:
         "chars": chars_vocab,
         "base_syllables": base_syllables,
         "tones": [0, 1, 2, 3, 4, 5],
-        "breaks": [0, 1, 2],
+        "breaks": [0, 1],
         "char_vocab_size": len(chars_vocab),
         "syl_vocab_size": len(base_syllables),
     }
-    (OUT_DIR / "vocab.json").write_text(json.dumps(vocab, ensure_ascii=False, indent=1), encoding="utf-8")
+    (out_dir / "vocab.json").write_text(json.dumps(vocab, ensure_ascii=False, indent=1), encoding="utf-8")
 
     # Pack OOV fallback table: 20,992 uint16 LE entries: (syl_id << 3) | (tone & 7)
     assert len(base_syllables) < 8192, f"Too many base syllables: {len(base_syllables)}"
@@ -361,11 +434,11 @@ def main() -> None:
         packed += struct.pack("<H", val)
     oov_raw = bytes(packed)
     oov_zlib = zlib.compress(oov_raw, level=9)
-    (OUT_DIR / "oov_fallback.bin.zlib").write_bytes(oov_zlib)
+    (out_dir / "oov_fallback.bin.zlib").write_bytes(oov_zlib)
 
     # Split aligned_pool into train & val (1,000 val, zero overlap with test)
     rng.shuffle(aligned_pool)
-    val_size = min(1000, len(aligned_pool) // 20)
+    val_size = min(1500, len(aligned_pool) // 25)
     val_recs = aligned_pool[:val_size]
     train_recs = aligned_pool[val_size:]
 
@@ -374,9 +447,9 @@ def main() -> None:
             for r in recs:
                 fh.write(json.dumps(r, ensure_ascii=False) + "\n")
 
-    write_jsonl(OUT_DIR / "train.jsonl", train_recs)
-    write_jsonl(OUT_DIR / "val.jsonl", val_recs)
-    write_jsonl(OUT_DIR / "test.jsonl", aligned_test)
+    write_jsonl(out_dir / "train.jsonl", train_recs)
+    write_jsonl(out_dir / "val.jsonl", val_recs)
+    write_jsonl(out_dir / "test.jsonl", aligned_test)
 
     print(f"Done! skipped={skipped}")
     print(f"  train={len(train_recs):,} | val={len(val_recs):,} | test={len(aligned_test):,}")

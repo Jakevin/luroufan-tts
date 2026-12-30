@@ -14,7 +14,11 @@ from luroufan_tts.acoustic.text import BOS, EOS, LAYOUT, PITCH_VALUES, SYMBOLS, 
 
 ROOT = Path(__file__).resolve().parents[1]
 YOMI_BIN = ROOT / "target" / "release" / "luroufan-yomi"
-YOMI_GGUF = ROOT / "outputs" / "v2" / "luroufan-yomi-q4_1.gguf"
+YOMI_GGUF = (
+    ROOT / "outputs" / "v2" / "luroufan-yomi-v2-q4_1.gguf"
+    if (ROOT / "outputs" / "v2" / "luroufan-yomi-v2-q4_1.gguf").is_file()
+    else ROOT / "outputs" / "v2" / "luroufan-yomi-q4_1.gguf"
+)
 
 
 def test_zh_layout_matches_chibi_tts_runtime():

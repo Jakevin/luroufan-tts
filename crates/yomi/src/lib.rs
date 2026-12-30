@@ -78,11 +78,12 @@ const TAIWAN_PHRASE_OVERRIDES: &[(&str, &[(&str, u8)])] = &[
     ("臺北一零一", &[("tai", 2), ("bei", 3), ("yi", 1), ("ling", 2), ("yi", 1)]),
 ];
 
-fn apply_phrase_overrides<'a>(
+fn apply_phrase_overrides(
     chars: &[char],
     base_syls: &[String],
-) -> Vec<Option<(usize, u8)>> {
+) -> (Vec<Option<(usize, u8)>>, Vec<Option<u8>>) {
     let mut overrides: Vec<Option<(usize, u8)>> = vec![None; chars.len()];
+    let mut break_overrides: Vec<Option<u8>> = vec![None; chars.len()];
     for &(phrase, readings) in TAIWAN_PHRASE_OVERRIDES {
         let pat: Vec<char> = phrase.chars().collect();
         if pat.len() != readings.len() || chars.len() < pat.len() {
@@ -97,6 +98,8 @@ fn apply_phrase_overrides<'a>(
                     if let Some(sid) = base_syls.iter().position(|s| s == syl) {
                         overrides[pos + k] = Some((sid, tone));
                     }
+                    // Keep matched phrase intact (no mid-phrase #1 break); allow #1 after last char.
+                    break_overrides[pos + k] = Some(if k + 1 == pat.len() { 1 } else { 0 });
                 }
                 pos += pat.len();
             } else {
@@ -104,7 +107,7 @@ fn apply_phrase_overrides<'a>(
             }
         }
     }
-    overrides
+    (overrides, break_overrides)
 }
 
 pub struct LuroufanFrontend {
@@ -139,7 +142,7 @@ impl LuroufanFrontend {
 
         let pred = self.yomi.predict(&flat);
         let base_syls = self.yomi.base_syllables();
-        let overrides = apply_phrase_overrides(&chars, base_syls);
+        let (overrides, break_overrides) = apply_phrase_overrides(&chars, base_syls);
 
         let mut symbols = Vec::with_capacity(chars.len() * 3 + 2);
         let mut tones = Vec::with_capacity(chars.len() * 3 + 2);
@@ -210,8 +213,8 @@ impl LuroufanFrontend {
             let tone = if (1..=5).contains(&tone) { tone } else { 5 };
 
             if prev_was_han && pending_break > 0 {
-                let bsym = if pending_break >= 2 { SYM_BREAK_2 } else { SYM_BREAK_1 };
-                symbols.push(symbol_str(bsym).to_string());
+                // Neural breaks only emit #1; #2 is reserved exclusively for `、` / `：` punctuation.
+                symbols.push(symbol_str(SYM_BREAK_1).to_string());
                 tones.push(0);
                 symbol_spans.push(None);
             }
@@ -228,7 +231,7 @@ impl LuroufanFrontend {
 
             prev_was_han = true;
             prev_was_punct = false;
-            pending_break = pred.breaks[i];
+            pending_break = break_overrides[i].unwrap_or_else(|| if pred.breaks[i] > 0 { 1 } else { 0 });
         }
 
         while symbols.last().map(|s| s.as_str()) == Some(symbol_str(SYM_BREAK_1))

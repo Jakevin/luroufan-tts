@@ -167,7 +167,7 @@ def main(argv: list[str] | None = None) -> int:
             l_syl = F.cross_entropy(sl.view(-1, sl.size(-1)), syl.view(-1), ignore_index=-100, label_smoothing=0.02)
             l_tone = F.cross_entropy(tl.view(-1, 6), tone.view(-1), ignore_index=-100, label_smoothing=0.02)
             l_brk = F.cross_entropy(bl.view(-1, 3), brk.view(-1), ignore_index=-100)
-            loss = l_syl + l_tone + 0.35 * l_brk
+            loss = l_syl + l_tone + 1.0 * l_brk
             loss.backward()
             torch.nn.utils.clip_grad_norm_(model.parameters(), 1.0)
             opt.step()
@@ -177,12 +177,12 @@ def main(argv: list[str] | None = None) -> int:
         if epoch == 1 or epoch % 5 == 0 or epoch == args.epochs:
             val_m = evaluate(model, val_loader, args.device)
             test_m = evaluate(model, test_loader, args.device)
-            score = val_m["both_acc"]
+            score = 0.65 * val_m["both_acc"] + 0.35 * val_m["brk_acc"]
             elapsed = time.time() - t0
             print(
                 f"ep {epoch:02d}/{args.epochs} | {elapsed:5.1f}s | loss={loss_sum/len(train_loader):.4f} | "
                 f"val syl={val_m['syl_acc']*100:.2f}% tone={val_m['tone_acc']*100:.2f}% both={val_m['both_acc']*100:.2f}% brk={val_m['brk_acc']*100:.2f}% | "
-                f"test both={test_m['both_acc']*100:.2f}%",
+                f"test both={test_m['both_acc']*100:.2f}% brk={test_m['brk_acc']*100:.2f}%",
                 flush=True,
             )
             if score >= best_acc:
