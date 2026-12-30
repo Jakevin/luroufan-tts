@@ -60,6 +60,53 @@ fn is_han(ch: char) -> bool {
     ('\u{4e00}'..='\u{9fff}').contains(&ch)
 }
 
+const TAIWAN_PHRASE_OVERRIDES: &[(&str, &[(&str, u8)])] = &[
+    ("西門町", &[("xi", 1), ("men", 2), ("ding", 1)]),
+    ("倒垃圾", &[("dao", 4), ("le", 4), ("se", 4)]),
+    ("拿去倒", &[("na", 2), ("qu", 4), ("dao", 4)]),
+    ("垃圾", &[("le", 4), ("se", 4)]),
+    ("星期", &[("xing", 1), ("qi", 2)]),
+    ("研究", &[("yan", 2), ("jiu", 4)]),
+    ("塑膠", &[("su", 4), ("jiao", 1)]),
+    ("步驟", &[("bu", 4), ("zou", 4)]),
+    ("品質", &[("pin", 3), ("zhi", 2)]),
+    ("蚵仔煎", &[("e", 2), ("a", 1), ("jian", 1)]),
+    ("肉燥飯", &[("rou", 4), ("zao", 4), ("fan", 4)]),
+    ("甜不辣", &[("tian", 2), ("bu", 2), ("la", 4)]),
+    ("我和你", &[("wo", 3), ("han", 4), ("ni", 3)]),
+    ("台北一零一", &[("tai", 2), ("bei", 3), ("yi", 1), ("ling", 2), ("yi", 1)]),
+    ("臺北一零一", &[("tai", 2), ("bei", 3), ("yi", 1), ("ling", 2), ("yi", 1)]),
+];
+
+fn apply_phrase_overrides<'a>(
+    chars: &[char],
+    base_syls: &[String],
+) -> Vec<Option<(usize, u8)>> {
+    let mut overrides: Vec<Option<(usize, u8)>> = vec![None; chars.len()];
+    for &(phrase, readings) in TAIWAN_PHRASE_OVERRIDES {
+        let pat: Vec<char> = phrase.chars().collect();
+        if pat.len() != readings.len() || chars.len() < pat.len() {
+            continue;
+        }
+        let mut pos = 0;
+        while pos + pat.len() <= chars.len() {
+            if chars[pos..pos + pat.len()] == pat[..]
+                && overrides[pos..pos + pat.len()].iter().all(|o| o.is_none())
+            {
+                for (k, &(syl, tone)) in readings.iter().enumerate() {
+                    if let Some(sid) = base_syls.iter().position(|s| s == syl) {
+                        overrides[pos + k] = Some((sid, tone));
+                    }
+                }
+                pos += pat.len();
+            } else {
+                pos += 1;
+            }
+        }
+    }
+    overrides
+}
+
 pub struct LuroufanFrontend {
     yomi: YomiModel,
 }
@@ -92,6 +139,7 @@ impl LuroufanFrontend {
 
         let pred = self.yomi.predict(&flat);
         let base_syls = self.yomi.base_syllables();
+        let overrides = apply_phrase_overrides(&chars, base_syls);
 
         let mut symbols = Vec::with_capacity(chars.len() * 3 + 2);
         let mut tones = Vec::with_capacity(chars.len() * 3 + 2);
@@ -143,13 +191,16 @@ impl LuroufanFrontend {
                 continue;
             }
 
-            let (mut syl_id, mut tone) = (pred.syl_ids[i], pred.tones[i]);
-            if pred.is_oov[i] || syl_id == 0 || !(1..=5).contains(&tone) {
-                if let Some((fb_syl, fb_tone)) = oov_lookup(ch) {
-                    syl_id = fb_syl;
-                    tone = fb_tone;
+            let (syl_id, tone) = if let Some((ov_syl, ov_tone)) = overrides[i] {
+                (ov_syl, ov_tone)
+            } else {
+                let (s, t) = (pred.syl_ids[i], pred.tones[i]);
+                if pred.is_oov[i] || s == 0 || !(1..=5).contains(&t) {
+                    oov_lookup(ch).unwrap_or((s, t))
+                } else {
+                    (s, t)
                 }
-            }
+            };
             let Some(base_str) = base_syls.get(syl_id) else {
                 continue;
             };

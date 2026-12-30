@@ -26,13 +26,10 @@
    - 驗證集準確率（`runs/v2_yomi/best.pt`）：`syl=99.59%`, `tone=98.78%`, `both=98.62%`, `brk=92.65%`。
    - 測試集準確率（42 句難題，862 漢字）：`q8_0` `97.68%`、`q4_1` **`97.45%`**（`0.969 MiB`）、`q2_mixed` `94.08%`（`0.550 MiB`）、`q2_lm` `93.97%`（`0.527 MiB`）。
 
-2. **純 `chibi-tts` 從頭訓練單講者女聲 `luroufan_girl` v2**
-   - 以 [Common Voice 25 zh-TW 台灣口音版](https://huggingface.co/datasets/JacobLinCool/common_voice_25_zh-TW_taiwan_accent)（`CC0-1.0`）單一高品質女聲講者（43.5 分鐘，755 train / 64 val），**零外部基底權重**從頭訓練至 `step_006000`（M4 Pro MPS + `bf16`）。
-   - **Accent Detective 台灣口音機率**（`eval_tw_20.txt` 20 句）：
-     - PyTorch `step_006000` (`f32`)：`0.8017`
-     - WASM `relaxed` + `q4_1` (`2.96 MiB`)：**`0.8121`**（`92.0× RT`）
-     - WASM `relaxed` + `q2_lm` (`1.63 MiB`)：**`0.7811`**（`75.0× RT`，較 v1 `q2_lm` `0.5868` 提升 **+0.194**！）
-     - WASM `relaxed` + `q2_mixed` (`2.26 MiB`)：`0.7254`（`81.8× RT`）
+2. **目前網頁預覽為混合過渡版（純執行期＋已驗證女聲權重）**
+   - 執行期與前端已 100% 切換為純 `chibi-runtime` WASM（`319 KiB`）＋台灣原生 `luroufan-yomi`（`0.97 MiB`＋台灣高頻詞覆寫如 `西門町 ding1`、`拿去倒 dao4`、`台北101 yi1 ling2 yi1`、`我和你 han4`），總下載維持 **`2.91 MiB` raw / `2.63 MiB` gzip**。
+   - 因單講者 755 句從頭訓練音素覆蓋不足（僅涵蓋 753 / ~1,250 國語音節組合），預覽版暫用已驗證咬字準確的 v1 台灣女聲權重 `outputs/luroufan-girl-tw-q2_lm.gguf`（`1.63 MiB`）；後續將改用本機 CV25 台灣多講者（35k–47k 句）從頭預訓練完整純 `chibi-tts` 台灣基底。
+   - *先前實驗紀錄（單講者 `step_006000` 從頭訓練，`eval_tw_20.txt`）*：PyTorch `f32` `tw_prob=0.8017`、WASM `q4_1` `0.8121`、WASM `q2_lm` `0.7811`（雖口音分數高但未見音節發音不準，故暫不採用於預覽）。
 
 3. **WebAssembly 極致瘦身（較 v1 再縮 33%）**
 

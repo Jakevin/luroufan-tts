@@ -71,6 +71,10 @@ def test_yomi_gguf_header_and_taiwan_readings():
         ("一瓶NT$35元，距離5km，氣溫28℃。", "gong1 li3"),
         ("一瓶NT$35元，距離5km，氣溫28℃。", "she4 shi4"),
         ("手機打0912-345-678。", "ling2 jiu3 yi1 er4"),
+        ("我們去西門町逛街。", "xi1 men2 ding1"),
+        ("記得把垃圾拿去倒。", "na2 qu4 dao4"),
+        ("我和你一起去。", "wo3 han4 ni3"),
+        ("下午兩點在台北101見面。", "tai2 bei3 yi1 ling2 yi1"),
     ]
     for text, expected in cases:
         out = subprocess.run(

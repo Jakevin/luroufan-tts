@@ -3,9 +3,9 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <title>luroufan-tts: Taiwan Mandarin speech synthesis in the browser</title>
-<meta name="description" content="Type a sentence in Taiwan Mandarin and your browser reads it aloud locally. Pure chibi-tts rewrite: 2.91 MiB total download (2.63 MiB gzip). No server involved.">
+<meta name="description" content="Type a sentence in Taiwan Mandarin and your browser reads it aloud locally. Pure chibi-runtime + Taiwan-native frontend: 2.91 MiB total download (2.63 MiB gzip).">
 <meta property="og:title" content="luroufan-tts: Taiwan Mandarin speech synthesis in the browser">
-<meta property="og:description" content="Type a sentence in Taiwan Mandarin and your browser reads it aloud locally. Pure chibi-tts rewrite: 2.91 MiB total download (2.63 MiB gzip). No server involved.">
+<meta property="og:description" content="Type a sentence in Taiwan Mandarin and your browser reads it aloud locally. Pure chibi-runtime + Taiwan-native frontend: 2.91 MiB total download (2.63 MiB gzip).">
 <meta property="og:image" content="https://luroufan-tts.jakevin.uk/banner.png">
 <meta name="theme-color" content="#1c6b4a">
 <link rel="alternate" hreflang="zh-Hant" href="https://luroufan-tts.jakevin.uk/">
@@ -52,7 +52,7 @@
 
   <section>
     <h2>How it reads</h2>
-    <p>v2 is a pure <code>chibi-tts</code> / <code>chibi-runtime</code> rewrite. The Taiwan-native Traditional Chinese neural frontend <code>luroufan-yomi</code> (<code>q4_1</code> 0.97 MiB + 31.2 KiB OOV fallback) handles Taiwan text normalization (phone numbers, NTD, metric units, Celsius, time) and directly predicts Taiwan syllables, tones, and prosody breaks without erhua. A from-scratch 4.5M-parameter single-speaker <code>chibi-tts</code> voice (<code>Q2_LM</code> 1.63 MiB) then synthesizes 24 kHz speech.</p>
+    <p>This v2 transition build pairs the pure <code>chibi-runtime</code> WASM engine (319 KiB) and the Taiwan-native Traditional Chinese neural frontend <code>luroufan-yomi</code> (<code>q4_1</code> 0.97 MiB + 31.2 KiB OOV fallback + Taiwan phrase overrides; zero <code>jieba</code>, <code>OpenCC</code>, or <code>lexicon.bin</code>) with the verified v1 2-bit Taiwan female voice weights (<code>luroufan-girl-tw-q2_lm.gguf</code>, 1.63 MiB) for accurate pronunciation coverage.</p>
     <a class="figure" href="architecture.png"><img src="architecture.png" alt="From text to speech: Taiwan-native frontend, tokens, acoustic model, pitch and waveform" width="1800" height="1180" loading="lazy"></a>
   </section>
 
@@ -65,8 +65,8 @@
 
   <section>
     <h2>Taiwan Mandarin voice model</h2>
-    <p>This web demo ships only the 2-bit <strong>Luroufan (Female) v2</strong> model (<code>luroufan_girl</code>, <code>Q2_LM</code>, 1.63 MiB) for fast loading. Higher-precision <code>Q2_MIXED</code> (2.26 MiB), <code>Q4_1</code> (2.96 MiB), and <code>Q8_0</code> (4.82 MiB) are available on <a href="https://huggingface.co/Jakevin/luroufan-tts">Hugging Face</a>.</p>
-    <p>Trained from scratch on clean single-speaker recordings from <a href="https://huggingface.co/datasets/JacobLinCool/common_voice_25_zh-TW_taiwan_accent">Common Voice 25 zh-TW (Taiwan accent)</a> (CC0-1.0) with no external pretrained base checkpoint. Training details and benchmarks are on <a href="https://github.com/Jakevin/luroufan-tts">GitHub</a>.</p>
+    <p>This preview loads the pure <code>chibi-runtime</code> WASM (319 KiB) + <code>luroufan-yomi</code> (0.97 MiB) with the verified v1 2-bit <strong>Luroufan (Female)</strong> acoustic weights (<code>luroufan-girl-tw-q2_lm.gguf</code>, 1.63 MiB). Higher-precision <code>Q2_MIXED</code>, <code>Q4_1</code>, and <code>Q8_0</code> are available on <a href="https://huggingface.co/Jakevin/luroufan-tts">Hugging Face</a>.</p>
+    <p>The acoustic checkpoint uses the verified v1 voice fine-tuned on clean single-speaker recordings from <a href="https://huggingface.co/datasets/JacobLinCool/common_voice_25_zh-TW_taiwan_accent">Common Voice 25 zh-TW (Taiwan accent)</a> (CC0-1.0); a full from-scratch multi-speaker Taiwan base is planned next. Details on <a href="https://github.com/Jakevin/luroufan-tts">GitHub</a>.</p>
   </section>
 
   <section>
