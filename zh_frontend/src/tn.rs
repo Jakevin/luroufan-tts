@@ -417,13 +417,67 @@ fn try_parse_phone_or_serial(s: &str, idx: usize) -> Option<(usize, String, bool
         return None;
     }
 
-    if b[idx] == b'0' && (3..=4).contains(&d1_len) && b.get(d1_end) == Some(&b'-') {
+    // Taiwan mobile: 09\d{2}-\d{3}-\d{3}
+    if b[idx] == b'0' && b.get(idx + 1) == Some(&b'9') && d1_len == 4 && b.get(d1_end) == Some(&b'-')
+    {
+        let d2_start = d1_end + 1;
+        let d2_end = scan_digits(b, d2_start);
+        if d2_end - d2_start == 3 && b.get(d2_end) == Some(&b'-') {
+            let d3_start = d2_end + 1;
+            let d3_end = scan_digits(b, d3_start);
+            if d3_end - d3_start == 3 && !has_non_phone_suffix(s, d3_end) {
+                let digits = format!(
+                    "{}{}{}",
+                    &s[idx..d1_end],
+                    &s[d2_start..d2_end],
+                    &s[d3_start..d3_end]
+                );
+                return Some((d3_end, digits, false));
+            }
+        }
+    }
+
+    // Taiwan toll-free: 0800-\d{3}-\d{3}
+    if d1_len == 4 && &s[idx..d1_end] == "0800" && b.get(d1_end) == Some(&b'-') {
+        let d2_start = d1_end + 1;
+        let d2_end = scan_digits(b, d2_start);
+        if d2_end - d2_start == 3 && b.get(d2_end) == Some(&b'-') {
+            let d3_start = d2_end + 1;
+            let d3_end = scan_digits(b, d3_start);
+            if d3_end - d3_start == 3 && !has_non_phone_suffix(s, d3_end) {
+                let digits = format!(
+                    "{}{}{}",
+                    &s[idx..d1_end],
+                    &s[d2_start..d2_end],
+                    &s[d3_start..d3_end]
+                );
+                return Some((d3_end, digits, false));
+            }
+        }
+    }
+
+    // Taiwan 3-part landline: 0\d-\d{4}-\d{4} (e.g. 02-2345-6789)
+    if b[idx] == b'0' && (2..=4).contains(&d1_len) && b.get(d1_end) == Some(&b'-') {
         let d2_start = d1_end + 1;
         let d2_end = scan_digits(b, d2_start);
         let d2_len = d2_end - d2_start;
-        if (7..=8).contains(&d2_len) && !has_non_phone_suffix(s, d2_end) {
+        if b.get(d2_end) == Some(&b'-') {
+            let d3_start = d2_end + 1;
+            let d3_end = scan_digits(b, d3_start);
+            let d3_len = d3_end - d3_start;
+            if (3..=4).contains(&d2_len) && (3..=4).contains(&d3_len) && !has_non_phone_suffix(s, d3_end)
+            {
+                let digits = format!(
+                    "{}{}{}",
+                    &s[idx..d1_end],
+                    &s[d2_start..d2_end],
+                    &s[d3_start..d3_end]
+                );
+                return Some((d3_end, digits, false));
+            }
+        } else if (6..=8).contains(&d2_len) && !has_non_phone_suffix(s, d2_end) {
             let digits = format!("{}{}", &s[idx..d1_end], &s[d2_start..d2_end]);
-            return Some((d2_end, digits, true));
+            return Some((d2_end, digits, false));
         }
     }
 
@@ -442,7 +496,7 @@ fn try_parse_phone_or_serial(s: &str, idx: usize) -> Option<(usize, String, bool
                     &s[d2_start..d2_end],
                     &s[d3_start..d3_end]
                 );
-                return Some((d3_end, digits, true));
+                return Some((d3_end, digits, false));
             }
         }
     }
@@ -450,26 +504,25 @@ fn try_parse_phone_or_serial(s: &str, idx: usize) -> Option<(usize, String, bool
     if d1_len >= 7 && !has_non_phone_suffix(s, d1_end) {
         let digits = &s[idx..d1_end];
         if d1_len == 11 && b[idx] == b'1' && (b'3'..=b'9').contains(&b[idx + 1]) {
-            return Some((d1_end, digits.to_string(), true));
+            return Some((d1_end, digits.to_string(), false));
         }
         if b[idx] == b'0' {
-            return Some((d1_end, digits.to_string(), true));
+            return Some((d1_end, digits.to_string(), false));
         }
         // Keep round powers of 10 / cardinals like 1000000 and 100000000 as cardinals.
         let non_zero_count = digits.bytes().filter(|&c| c != b'0').count();
         let ends_many_zeros = digits.ends_with("0000");
         if !(ends_many_zeros && non_zero_count <= 3) && non_zero_count >= 3 {
-            let is_phone = (7..=12).contains(&d1_len);
-            return Some((d1_end, digits.to_string(), is_phone));
+            return Some((d1_end, digits.to_string(), false));
         }
     }
     None
 }
 
-/// Ordered longest-first unit table (case-sensitive).
+/// Ordered longest-first unit table (case-sensitive), adapted for Taiwan Mandarin.
 static UNITS: &[(&str, &str)] = &[
-    ("km/h", "千米每小时"),
-    ("m/s", "米每秒"),
+    ("km/h", "公里每小时"),
+    ("m/s", "公尺每秒"),
     ("GHz", "吉赫兹"),
     ("MHz", "兆赫兹"),
     ("kHz", "千赫兹"),
@@ -478,12 +531,12 @@ static UNITS: &[(&str, &str)] = &[
     ("GB", "吉字节"),
     ("MB", "兆字节"),
     ("KB", "千字节"),
-    ("km", "千米"),
-    ("cm", "厘米"),
+    ("km", "公里"),
+    ("cm", "公分"),
     ("mm", "毫米"),
     ("um", "微米"),
     ("nm", "纳米"),
-    ("kg", "千克"),
+    ("kg", "公斤"),
     ("mg", "毫克"),
     ("ml", "毫升"),
     ("mL", "毫升"),
@@ -491,9 +544,9 @@ static UNITS: &[(&str, &str)] = &[
     ("ns", "纳秒"),
     ("kW", "千瓦"),
     ("mA", "毫安"),
-    ("m", "米"),
+    ("m", "公尺"),
     ("g", "克"),
-    ("L", "升"),
+    ("L", "公升"),
     ("s", "秒"),
     ("W", "瓦"),
     ("V", "伏"),
@@ -606,7 +659,11 @@ pub fn normalize(raw: &str, opencc: &OpenCcT2S) -> Vec<NormSpan> {
         if is_ascii_digit_at(b, i) {
             if let Some((end, hour, min, sec)) = try_parse_time(&s, i) {
                 let span = span_for_bytes(i, end, &byte_to_char, &char_spans);
-                push_cardinal_int(&mut spans, hour as u64, false, span);
+                if hour == 2 {
+                    push_text(&mut spans, "两", span);
+                } else {
+                    push_cardinal_int(&mut spans, hour as u64, false, span);
+                }
                 push_text(&mut spans, "点", span);
                 if min == 0 && sec.is_none() {
                     push_text(&mut spans, "整", span);
@@ -640,6 +697,65 @@ pub fn normalize(raw: &str, opencc: &OpenCcT2S) -> Vec<NormSpan> {
                 });
                 i = end;
                 continue;
+            }
+        }
+
+        // Taiwan short hotlines & Taipei 101 landmark
+        if is_ascii_digit_at(b, i) && (i == 0 || !is_ascii_digit_at(b, i - 1)) {
+            let d_end = scan_digits(b, i);
+            let digits = &s[i..d_end];
+            if !has_non_phone_suffix(&s, d_end) {
+                let prev_tail: String = s[..i].chars().rev().take(6).collect::<Vec<_>>().into_iter().rev().collect();
+                let is_hotline = matches!(digits, "110" | "119" | "113" | "165" | "1922" | "1999" | "1955" | "1966")
+                    && (prev_tail.contains('打')
+                        || prev_tail.contains('拨')
+                        || prev_tail.contains("专线")
+                        || prev_tail.contains("电话")
+                        || prev_tail.contains("热线")
+                        || prev_tail.ends_with('或'));
+                let is_101 = digits == "101"
+                    && (prev_tail.ends_with("台北") || s[d_end..].starts_with("大楼"));
+                if is_hotline || is_101 {
+                    let span = span_for_bytes(i, d_end, &byte_to_char, &char_spans);
+                    spans.push(NormSpan::FixedHanzi {
+                        text: digits_to_hanzi(digits, false),
+                        no_sandhi: true,
+                        yao_for_one: false,
+                        span,
+                    });
+                    i = d_end;
+                    continue;
+                }
+            }
+        }
+
+        // Taiwan currency: NT$, NTD, TWD (must run before generic `$` and Latin branches)
+        {
+            let rest = &s[i..];
+            let tw_prefix_len = if rest.starts_with("NT$") {
+                Some(3)
+            } else if rest.starts_with("NTD") || rest.starts_with("TWD") {
+                if rest.as_bytes().get(3).is_some_and(|c| c.is_ascii_alphabetic()) {
+                    None
+                } else {
+                    Some(3)
+                }
+            } else {
+                None
+            };
+            if let Some(plen) = tw_prefix_len {
+                let mut num_start = i + plen;
+                while num_start < len && b[num_start] == b' ' {
+                    num_start += 1;
+                }
+                if let Some((num_end, _)) = scan_unsigned_num(b, num_start) {
+                    let span = span_for_bytes(i, num_end, &byte_to_char, &char_spans);
+                    push_text(&mut spans, "新台币", span);
+                    push_number_str(&mut spans, &s[num_start..num_end], true, span);
+                    push_text(&mut spans, "元", span);
+                    i = num_end;
+                    continue;
+                }
             }
         }
 
@@ -719,11 +835,12 @@ pub fn normalize(raw: &str, opencc: &OpenCcT2S) -> Vec<NormSpan> {
                     {
                         let end = num_end + unit_len;
                         let span = span_for_bytes(i, end, &byte_to_char, &char_spans);
+                        push_text(&mut spans, "摄氏", span);
                         if has_neg {
                             push_text(&mut spans, "零下", span);
                         }
                         push_number_str(&mut spans, &s[num_start..num_end], false, span);
-                        push_text(&mut spans, "摄氏度", span);
+                        push_text(&mut spans, "度", span);
                         i = end;
                         continue;
                     }
@@ -813,7 +930,11 @@ pub fn normalize(raw: &str, opencc: &OpenCcT2S) -> Vec<NormSpan> {
                     if has_neg {
                         push_text(&mut spans, "负", span);
                     }
-                    push_number_str(&mut spans, &s[num_start..num_end], false, span);
+                    if !has_neg && !has_dot && &s[num_start..num_end] == "2" && after.starts_with('点') {
+                        push_text(&mut spans, "两", span);
+                    } else {
+                        push_number_str(&mut spans, &s[num_start..num_end], false, span);
+                    }
                     i = num_end;
                     continue;
                 }
@@ -970,16 +1091,16 @@ mod tests {
         assert_eq!(to_text(&normalize("09:05", &cc)), "九点零五分");
         assert_eq!(to_text(&normalize("3:2", &cc)), "三比二");
         assert_eq!(to_text(&normalize("3/4", &cc)), "四分之三");
-        assert_eq!(to_text(&normalize("-5.5℃", &cc)), "零下五点五摄氏度");
-        assert_eq!(to_text(&normalize("36.5°C", &cc)), "三十六点五摄氏度");
+        assert_eq!(to_text(&normalize("-5.5℃", &cc)), "摄氏零下五点五度");
+        assert_eq!(to_text(&normalize("36.5°C", &cc)), "摄氏三十六点五度");
         assert_eq!(to_text(&normalize("¥199.50", &cc)), "一百九十九点五元");
         assert_eq!(to_text(&normalize("-¥50", &cc)), "负五十元");
         assert_eq!(to_text(&normalize("$9.9", &cc)), "九点九美元");
         assert_eq!(to_text(&normalize("€100", &cc)), "一百欧元");
         assert_eq!(to_text(&normalize("100%", &cc)), "百分之一百");
         assert_eq!(to_text(&normalize("-12.5%", &cc)), "负百分之十二点五");
-        assert_eq!(to_text(&normalize("50km", &cc)), "五十千米");
-        assert_eq!(to_text(&normalize("100km/h", &cc)), "一百千米每小时");
+        assert_eq!(to_text(&normalize("50km", &cc)), "五十公里");
+        assert_eq!(to_text(&normalize("100km/h", &cc)), "一百公里每小时");
         assert_eq!(to_text(&normalize("3.5GHz", &cc)), "三点五吉赫兹");
         assert_eq!(to_text(&normalize("512MB", &cc)), "五百一十二兆字节");
         assert_eq!(to_text(&normalize("10000", &cc)), "一万");
@@ -996,7 +1117,7 @@ mod tests {
             vec![NormSpan::FixedHanzi {
                 text: "一三八零零一三八零零零".to_string(),
                 no_sandhi: true,
-                yao_for_one: true,
+                yao_for_one: false,
                 span: TextSpan {
                     char_start: 0,
                     char_end: 11,
@@ -1029,7 +1150,7 @@ mod tests {
                 NormSpan::FixedHanzi {
                     text: "一三八零零一三八零零零".to_string(),
                     no_sandhi: true,
-                    yao_for_one: true,
+                    yao_for_one: false,
                     span: TextSpan {
                         char_start: 0,
                         char_end: 11,
@@ -1049,8 +1170,8 @@ mod tests {
             ]
         );
         assert_eq!(to_text(&normalize("1234567%", &cc)), "百分之一百二十三万四千五百六十七");
-        assert_eq!(to_text(&normalize("1234567km", &cc)), "一百二十三万四千五百六十七千米");
-        assert_eq!(to_text(&normalize("1234567℃", &cc)), "一百二十三万四千五百六十七摄氏度");
+        assert_eq!(to_text(&normalize("1234567km", &cc)), "一百二十三万四千五百六十七公里");
+        assert_eq!(to_text(&normalize("1234567℃", &cc)), "摄氏一百二十三万四千五百六十七度");
         assert_eq!(to_text(&normalize("1234567:2", &cc)), "一百二十三万四千五百六十七比二");
         assert_eq!(to_text(&normalize("1234567/2", &cc)), "二分之一百二十三万四千五百六十七");
         assert_eq!(to_text(&normalize("1234567年", &cc)), "一百二十三万四千五百六十七年");

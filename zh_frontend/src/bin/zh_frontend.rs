@@ -7,9 +7,11 @@ use std::time::Instant;
 use serde::Serialize;
 use serde_json::Value;
 
+#[cfg(feature = "neural-yomi")]
+use zh_frontend::MiliYomiZh;
 use zh_frontend::ZhFrontend;
 
-fn run_batch_jsonl(fe: &ZhFrontend) -> io::Result<()> {
+fn run_batch_jsonl(fe: &ZhFrontend, #[cfg(feature = "neural-yomi")] yomi: Option<&MiliYomiZh>) -> io::Result<()> {
     let stdin = io::stdin();
     let stdout = io::stdout();
     let mut out = BufWriter::new(stdout.lock());
@@ -30,6 +32,12 @@ fn run_batch_jsonl(fe: &ZhFrontend) -> io::Result<()> {
             trimmed.to_string()
         };
 
+        #[cfg(feature = "neural-yomi")]
+        let result = match yomi {
+            Some(model) => fe.to_zh_l1_with_neural(&text, model),
+            None => fe.frontend(&text),
+        };
+        #[cfg(not(feature = "neural-yomi"))]
         let result = fe.frontend(&text);
         serde_json::to_writer(&mut out, &result)?;
         out.write_all(b"\n")?;
@@ -292,8 +300,38 @@ fn main() -> io::Result<()> {
 
     match args[1].as_str() {
         "--batch-jsonl" => {
+            let mut yomi_path: Option<&str> = None;
+            let mut i = 2;
+            while i < args.len() {
+                if args[i] == "--yomi" && i + 1 < args.len() {
+                    yomi_path = Some(&args[i + 1]);
+                    i += 2;
+                } else {
+                    eprintln!("Unknown option for --batch-jsonl: {}", args[i]);
+                    std::process::exit(2);
+                }
+            }
             let fe = ZhFrontend::new();
-            run_batch_jsonl(&fe)
+            #[cfg(feature = "neural-yomi")]
+            {
+                let yomi = if let Some(p) = yomi_path {
+                    Some(
+                        MiliYomiZh::from_file(std::path::Path::new(p))
+                            .map_err(|e| io::Error::new(io::ErrorKind::InvalidData, e))?,
+                    )
+                } else {
+                    None
+                };
+                run_batch_jsonl(&fe, yomi.as_ref())
+            }
+            #[cfg(not(feature = "neural-yomi"))]
+            {
+                if yomi_path.is_some() {
+                    eprintln!("--yomi requires building zh-frontend with --features neural-yomi");
+                    std::process::exit(2);
+                }
+                run_batch_jsonl(&fe)
+            }
         }
         "--cpp-eval" => {
             if args.len() < 4 {

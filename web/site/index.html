@@ -1,77 +1,76 @@
 <!doctype html>
-<html lang="zh-Hans">
+<html lang="zh-Hant">
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
-<title>mili-tts：一粒米大小的中文语音合成</title>
-<meta name="description" content="写一句中文，它在你的浏览器里读出来。一个声音的模型 5.1 MB，不经过服务器。">
-<meta property="og:title" content="mili-tts：一粒米大小的中文语音合成">
-<meta property="og:description" content="写一句中文，它在你的浏览器里读出来。一个声音的模型 5.1 MB，不经过服务器。">
-<meta property="og:image" content="https://kevinzhow.github.io/mili-tts/banner.png">
+<title>luroufan-tts：台灣國語端側語音合成</title>
+<meta name="description" content="輸入一句台灣中文，瀏覽器直接在本地唸出來。每個聲音模型僅 4.82 MiB（Q8_0），文字不會離開你的裝置。">
+<meta property="og:title" content="luroufan-tts：台灣國語端側語音合成">
+<meta property="og:description" content="輸入一句台灣中文，瀏覽器直接在本地唸出來。每個聲音模型僅 4.82 MiB（Q8_0），文字不會離開你的裝置。">
+<meta property="og:image" content="https://jakevin.github.io/luroufan-tts/banner.png">
 <meta name="theme-color" content="#1c6b4a">
-<link rel="alternate" hreflang="zh" href="https://kevinzhow.github.io/mili-tts/">
-<link rel="alternate" hreflang="en" href="https://kevinzhow.github.io/mili-tts/en.html">
+<link rel="alternate" hreflang="zh-Hant" href="https://jakevin.github.io/luroufan-tts/">
+<link rel="alternate" hreflang="en" href="https://jakevin.github.io/luroufan-tts/en.html">
 <link rel="icon" href="icon.png">
 <script>
-  // In the language chosen last time, else English for a browser that is not set to Chinese
   try { if ((localStorage.language ?? (navigator.languages.some((l) => /^zh/i.test(l)) ? "zh" : "en")) === "en") location.replace("en.html"); } catch {}
 </script>
 <link rel="stylesheet" href="style.css">
 
 <header>
-  <a class="name" href="./"><img src="icon.png" alt="" width="36" height="36">mili-tts</a>
-  <a href="https://huggingface.co/kevinzhow/mili-tts">模型</a>
-  <a href="https://github.com/kevinzhow/mili-tts">GitHub</a>
+  <a class="name" href="./"><img src="icon.png" alt="" width="36" height="36">luroufan-tts</a>
+  <a href="https://huggingface.co/Jakevin/luroufan-tts">模型</a>
+  <a href="https://github.com/Jakevin/luroufan-tts">GitHub</a>
   <a href="en.html" hreflang="en" lang="en" data-language="en">English</a>
 </header>
 
 <main>
   <section class="stage">
-    <h1>一粒米大小的中文语音合成</h1>
-    <p class="lead">写一句话，它在你的浏览器里读出来。文字不会离开这台设备。</p>
+    <h1>台灣國語端側語音合成</h1>
+    <p class="lead">輸入一句話，瀏覽器直接在你的裝置上用台灣口音唸出來，文字不會上傳到伺服器。</p>
     <form id="speak">
-      <label class="hidden" for="text">要读的文字</label>
-      <textarea id="text" rows="2" maxlength="400" spellcheck="false">一行人去中国银行，重新办理重要业务。</textarea>
+      <label class="hidden" for="text">要朗讀的文字</label>
+      <textarea id="text" rows="2" maxlength="400" spellcheck="false">哈囉！今天星期三，我們一起去台北西門町逛街吃滷肉飯，記得把垃圾拿去丟掉喔！</textarea>
       <div class="controls">
-        <fieldset id="voices" hidden><legend class="hidden">声音</legend></fieldset>
-        <label>语速 <input id="speed" type="range" min="0.6" max="1.6" step="0.1" value="1"><output id="speed-value" for="speed"></output></label>
+        <fieldset id="voices" hidden><legend class="hidden">聲音</legend></fieldset>
+        <label>語速 <input id="speed" type="range" min="0.6" max="1.6" step="0.1" value="1"><output id="speed-value" for="speed"></output></label>
         <label>音高 <input id="pitch" type="range" min="-6" max="6" step="1" value="0"><output id="pitch-value" for="pitch"></output></label>
-        <button id="go" disabled>下载模型</button>
+        <button id="go" disabled>下載模型</button>
       </div>
     </form>
     <div id="rice" aria-live="off"></div>
-    <p class="status"><span id="note" role="status">第一次打开要下载约 10 MB，之后存在这台设备上。</span> <a id="save" download="mili-tts.wav" hidden>保存 WAV</a></p>
+    <p class="status"><span id="note" role="status">第一次開啟需下載約 10 MB 模型，之後會快取在這台裝置上。</span> <a id="save" download="luroufan-tts.wav" hidden>下載 WAV</a></p>
     <div id="samples">
-      <button type="button">一行人去中国银行，行长出来迎接。</button>
-      <button type="button">吉他弹得真好，掌声响了很久。</button>
-      <button type="button">红凤凰，粉凤凰，红粉凤凰，花凤凰。</button>
-      <button type="button">你吃饭了吗？外面下雨了，记得带伞。</button>
+      <button type="button">今天星期五下午2點，我們在台北101見面，手機打0912-345-678。</button>
+      <button type="button">這份報告的研究步驟和品質都很重要，記得先儲存，不要和塑膠垃圾混在一起。</button>
+      <button type="button">晚上去夜市吃蚵仔煎、肉燥飯和甜不辣，一杯珍珠奶茶NT$65元。</button>
+      <button type="button">目前氣溫26℃，搭高鐵從台北到高雄只要一個半小時，週末一起去玩吧！</button>
     </div>
   </section>
 
   <section class="facts">
-    <div><strong>5.1 MB</strong><p>一个声音的模型大小，450 万个参数。</p></div>
-    <div><strong>98.5%</strong><p>多音字读对的比例，在 10,254 句公开测试上测得。</p></div>
-    <div><strong>1.7%</strong><p>语音识别听错的字，在 2,020 句公开测试上测得，这是三个声音里最高的一个。</p></div>
+    <div><strong>4.82 MiB</strong><p>單一聲音模型大小（Q8_0，450 萬參數），另有 Q4_1 精簡版（2.96 MiB）。</p></div>
+    <div><strong>台灣前端</strong><p>停用兒化音、還原完整聲調，並以 FixedSpan 鎖定台灣讀音與電話／貨幣／單位規則。</p></div>
+    <div><strong>純前端運行</strong><p>透過 WebAssembly 在瀏覽器內離線合成 24 kHz 語音，文字不離開裝置。</p></div>
   </section>
 
   <section>
-    <h2>它怎么读</h2>
-    <p>前端先把数字和符号写成读法，查出拼音，再由一个小模型决定多音字和停顿，最后做变调。声音模型给每个音分配时长，画出音高，合成 24 kHz 的声音。</p>
-    <a class="figure" href="architecture.png"><img src="architecture.png" alt="从文字到声音：拼音和变调、词元、五段声音模型、每一帧的音高和波形" width="1800" height="1180" loading="lazy"></a>
+    <h2>運作方式</h2>
+    <p>前端（<code>zh_frontend</code>）先處理台灣文本正規化（電話、新台幣、單位、溫度、時間）與台灣讀音覆寫，停用兒化音並還原偏大陸的輕聲字，再用 <code>FixedSpan</code> 鎖定台灣詞彙，避免多音字小模型（<code>mili-yomi-zh</code>）覆蓋。最後由聲學模型分配音素時長、生成音高並合成 24 kHz 波形。</p>
+    <a class="figure" href="architecture.png"><img src="architecture.png" alt="從文字到聲音：拼音與變調、詞元、五段聲學模型、音高與波形" width="1800" height="1180" loading="lazy"></a>
   </section>
 
   <section>
-    <h2>用在自己的项目里</h2>
-    <p>中文前端和多音字模型是纯 Rust，声音模型是 GGUF 文件，可以在桌面、手机和浏览器里运行。用法、训练方法和全部测试数据都在 <a href="https://github.com/kevinzhow/mili-tts">GitHub</a>。</p>
+    <h2>兩個台灣國語聲音</h2>
+    <p><strong>滷肉飯女聲（<code>luroufan_girl</code>）</strong>與<strong>滷肉飯男聲（<code>luroufan</code>）</strong>分別基於 <a href="https://huggingface.co/datasets/JacobLinCool/common_voice_25_zh-TW_taiwan_accent">Common Voice 25 zh-TW 台灣口音版</a>（CC0-1.0）的單一高品質講者，自 <a href="https://huggingface.co/kevinzhow/mili-tts">kevinzhow/mili-tts</a> 基底模型微調而來。</p>
+    <p>預設僅載入女聲模型，切換至男聲時才會按需下載。詳細訓練流程、客觀評測數據與重現步驟請見 <a href="https://github.com/Jakevin/luroufan-tts">GitHub</a> 與 <a href="https://huggingface.co/Jakevin/luroufan-tts">Hugging Face</a>。</p>
   </section>
 
   <section>
-    <h2>三个声音</h2>
-    <p>苏晴和林溪是女声，陆川是男声，每个声音是一个单独的模型文件。他们不是真人：先用开源的 Qwen3-TTS 按文字描述设计出声音，再用合成的录音训练 mili-tts。底模的训练数据是公开语料库 AISHELL-3。</p>
-    <p>代码、模型和三个声音都以 Apache-2.0 许可开放，可以商用。也可以用自己的录音训练新的声音，需要的底模在 <a href="https://huggingface.co/kevinzhow/mili-tts">Hugging Face</a>。</p>
+    <h2>授權與致謝</h2>
+    <p>程式碼與模型基於 <a href="https://github.com/kevinzhow/mili-tts">kevinzhow/mili-tts</a>，以 Apache-2.0 授權開源；微調語料來自 CC0-1.0 授權之 Common Voice 25 台灣口音資料集。可自由使用、修改與商用。</p>
   </section>
 </main>
 
-<footer>声音模型的结构和运行时来自 <a href="https://github.com/simulacra-inc/chibi-tts">chibi-tts</a> 与 <a href="https://github.com/simulacra-inc/chibi-runtime">chibi-runtime</a>；chibi-tts 的代码始于 n4ze3m 的 <a href="https://github.com/n4ze3m/tiny-voca">tiny-voca</a>。</footer>
+<footer>本專案改編自 <a href="https://github.com/kevinzhow/mili-tts">kevinzhow/mili-tts</a>；聲學模型架構與執行期來自 <a href="https://github.com/simulacra-inc/chibi-tts">chibi-tts</a> 與 <a href="https://github.com/simulacra-inc/chibi-runtime">chibi-runtime</a>（始於 n4ze3m 的 <a href="https://github.com/n4ze3m/tiny-voca">tiny-voca</a>）。</footer>
 <script type="module" src="page.js"></script>
 </html>

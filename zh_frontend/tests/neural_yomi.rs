@@ -320,7 +320,7 @@ fn g2p_tracks_resolution_provenance_for_lexicon_context_and_fallback() {
         }
     }
     assert_eq!(toks[0], ('会', "kuai4".to_string(), ResolutionSource::LexiconPhrase));
-    assert_eq!(toks[2], ('大', "dai4".to_string(), ResolutionSource::LexiconPhrase));
+    assert_eq!(toks[2], ('大', "dai4".to_string(), ResolutionSource::FixedSpan));
     assert_eq!(toks[4], ('朝', "zhao1".to_string(), ResolutionSource::LexiconPhrase));
     // Fixed normalized year digits -> FixedSpan
     assert!(toks

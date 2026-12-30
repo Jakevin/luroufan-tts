@@ -5,19 +5,31 @@ const form = $("speak"), field = $("text"), button = $("go"), rice = $("rice"), 
 const FRAMES_A_GRAIN = 3;
 const WORDS = {
   zh: {
-    voices: { suqing: "苏晴", luchuan: "陆川", linxi: "林溪" }, // the name on the page of each voice in the model files
-    download: (percent) => `下载模型 ${percent}%`, prepare: "正在准备", speak: "读出来", stop: "停止", failed: "加载失败", unable: "无法运行",
-    ready: "模型准备好了，合成全在这台设备上完成。",
-    unread: (why) => `没读出来：${why}`,
-    unloaded: (why) => `模型没有加载成功：${why}。刷新页面再试一次。`,
-    old: "这个浏览器运行不了演示，换新版的 Chrome、Edge、Firefox 或 Safari 试试。",
-    fetching: (percent) => `正在下载这个声音，${percent}%`,
-    nothing: "这段文字里没有可以读的内容。",
-    took: (seconds, ms, times) => `${seconds} 秒的声音，合成用了 ${ms} 毫秒，是实时的 ${times} 倍。`,
-    speed: (v) => `${v} 倍`, pitch: (v) => (v ? `${v} 半音` : "原声"),
+    voices: {
+      luroufan_girl: "滷肉飯女聲",
+      luroufan: "滷肉飯男聲",
+      suqing: "蘇晴",
+      luchuan: "陸川",
+      linxi: "林溪",
+    }, // the name on the page of each voice in the model files
+    download: (percent) => `下載模型 ${percent}%`, prepare: "正在準備", speak: "朗讀", stop: "停止", failed: "載入失敗", unable: "無法執行",
+    ready: "模型準備好了，所有語音都在這台裝置上本地合成。",
+    unread: (why) => `無法朗讀：${why}`,
+    unloaded: (why) => `模型載入失敗：${why}。請重新整理頁面再試一次。`,
+    old: "這個瀏覽器無法執行此示範，請改用較新版的 Chrome、Edge、Firefox 或 Safari。",
+    fetching: (percent) => `正在下載此聲音，${percent}%`,
+    nothing: "這段文字裡沒有可以朗讀的內容。",
+    took: (seconds, ms, times) => `${seconds} 秒的語音，合成耗時 ${ms} 毫秒，約為即時的 ${times} 倍。`,
+    speed: (v) => `${v} 倍`, pitch: (v) => (v ? `${v} 半音` : "原聲"),
   },
   en: {
-    voices: { suqing: "Su Qing", luchuan: "Lu Chuan", linxi: "Lin Xi" },
+    voices: {
+      luroufan_girl: "Luroufan (Female)",
+      luroufan: "Luroufan (Male)",
+      suqing: "Su Qing",
+      luchuan: "Lu Chuan",
+      linxi: "Lin Xi",
+    },
     download: (percent) => `Downloading ${percent}%`, prepare: "Getting ready", speak: "Read aloud", stop: "Stop", failed: "Not loaded", unable: "Cannot run",
     ready: "The models are ready. All the work happens on this device.",
     unread: (why) => `This could not be read: ${why}`,

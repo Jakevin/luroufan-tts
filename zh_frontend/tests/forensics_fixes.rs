@@ -72,7 +72,7 @@ fn bug3_wei_zhi_and_cheng_x_wei_vs_preposition_wei4() {
     for (text, want) in [
         ("股市为之萎缩", &["wei2", "zhi1"][..]),
         ("为之动容", &["wei2", "zhi1"]),
-        ("都称这位护士为侠女", &["hu4", "shi5", "wei2", "xia2"]),
+        ("都称这位护士为侠女", &["hu4", "shi4", "wei2", "xia2"]),
         ("大家称他为老师", &["cheng1", "ta1", "wei2", "lao3"]),
         ("被称为天才", &["cheng1", "wei2", "tian1"]),
         ("称之为奇迹", &["cheng1", "zhi1", "wei2"]),
@@ -95,7 +95,7 @@ fn bug3_wei_zhi_and_cheng_x_wei_vs_preposition_wei4() {
 fn bug4_jiangjiang_reads_jiang1_jiang1() {
     let fe = ZhFrontend::new();
     for (text, want) in [
-        ("将将到期", &["jiang1", "jiang1", "dao4", "qi1"][..]),
+        ("将将到期", &["jiang1", "jiang1", "dao4", "qi2"][..]),
         ("将将好", &["jiang1", "jiang1", "hao3"]),
         ("将将够用", &["jiang1", "jiang1", "gou4"]),
     ] {

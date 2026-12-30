@@ -17,20 +17,20 @@ concurrency:
   cancel-in-progress: ${{ github.event_name == 'pull_request' }}
 
 env:
-  # The revision of huggingface.co/kevinzhow/mili-tts the page serves. The checksums below belong to it.
-  WEIGHTS: 5e3e9c79d4d21f04d1265e3c804919a327c05246
+  # The revision of huggingface.co/Jakevin/luroufan-tts the page serves. The checksums below belong to it.
+  WEIGHTS: 98031c7c2194fc9960566aa5013e4c0e77494cf3
   WASM_BINDGEN: 0.2.130
 
 jobs:
   build:
-    if: github.repository == 'kevinzhow/mili-tts' # not in copies of this repository
+    if: github.repository == 'Jakevin/luroufan-tts'
     runs-on: ubuntu-latest
     timeout-minutes: 20
     steps:
-      - uses: actions/checkout@v7
-      - uses: actions/setup-node@v7
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
         with:
-          node-version: 24
+          node-version: 22
       - name: Install the WebAssembly target and wasm-bindgen
         run: |
           rustup target add wasm32-unknown-unknown
@@ -42,18 +42,17 @@ jobs:
       - name: Download the weights
         working-directory: ${{ runner.temp }}
         run: |
-          for file in mili-tts-zh/mili-tts-zh-suqing-q8_0.gguf mili-tts-zh/mili-tts-zh-luchuan-q8_0.gguf mili-tts-zh/mili-tts-zh-linxi-q8_0.gguf mili-yomi-zh/mili-yomi-zh-q4_1.gguf; do
-            curl -fsSLO --retry 3 "https://huggingface.co/kevinzhow/mili-tts/resolve/$WEIGHTS/$file"
+          for file in luroufan-tts-zh/luroufan-girl-tw-q8_0.gguf luroufan-tts-zh/luroufan-tw-q8_0.gguf mili-yomi-zh/mili-yomi-zh-q4_1.gguf; do
+            curl -fsSLO --retry 3 "https://huggingface.co/Jakevin/luroufan-tts/resolve/$WEIGHTS/$file"
           done
           sha256sum --check <<'SUMS'
-          4bb9cca9b5d9ebbce627920893adddd4f0a4cd34e7c550fa536871c3f342db2b  mili-tts-zh-suqing-q8_0.gguf
-          52a472d3fd8bb9e5ace8933175054f165fe993551ee9b67573cf2f334b129ddc  mili-tts-zh-luchuan-q8_0.gguf
-          da0a7b9c4b30d4b363b5b02187fe316e71d80d660d1d8cbb46a58a53bbb7bc97  mili-tts-zh-linxi-q8_0.gguf
+          e4dde5e4b33a595b75b38016da686348e74ec5a3452a742a43dfdbb8ef4ba27f  luroufan-girl-tw-q8_0.gguf
+          34b3da2317c9939570701d8864f129f982aa49f3e6cb1f8c462e606240ce9908  luroufan-tw-q8_0.gguf
           7dc78a5d8e5f6b6b7859f724ca53c3cd6666f760fd0d9bf8d4330fc971e34476  mili-yomi-zh-q4_1.gguf
           SUMS
       - name: Build the page
-        run: node web/build.mjs "$RUNNER_TEMP/mili-yomi-zh-q4_1.gguf" "$RUNNER_TEMP/mili-tts-zh-suqing-q8_0.gguf" "$RUNNER_TEMP/mili-tts-zh-luchuan-q8_0.gguf" "$RUNNER_TEMP/mili-tts-zh-linxi-q8_0.gguf"
-      - uses: actions/upload-pages-artifact@v5
+        run: node web/build.mjs "$RUNNER_TEMP/mili-yomi-zh-q4_1.gguf" "$RUNNER_TEMP/luroufan-girl-tw-q8_0.gguf" "$RUNNER_TEMP/luroufan-tw-q8_0.gguf"
+      - uses: actions/upload-pages-artifact@v3
         with:
           path: web/dist
 
@@ -69,4 +68,4 @@ jobs:
       url: ${{ steps.deploy.outputs.page_url }}
     steps:
       - id: deploy
-        uses: actions/deploy-pages@v5
+        uses: actions/deploy-pages@v4

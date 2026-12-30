@@ -9,7 +9,7 @@ let current = 0, chosen = ""; // the request being spoken, and the voice file it
 const models = new Map(); // by file name: the place of a voice model in the wasm, or the promise of it
 
 /** Nothing in some private windows, and none over plain HTTP. */
-const openCache = async () => globalThis.caches?.open("mili-tts").catch(() => null);
+const openCache = async () => globalThis.caches?.open("luroufan-tts").catch(() => null);
 
 /** The file's bytes, from this site's cache where it is there. `received` hears the bytes as they arrive. */
 async function download(name, received) {

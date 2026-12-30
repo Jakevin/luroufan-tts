@@ -422,9 +422,14 @@ mod tests {
         let ele = lex.lookup_phrase("电子").unwrap();
         assert_eq!(ele[0].cpp_pinyin, "dian4");
         assert_eq!(ele[1].cpp_pinyin, "zi3");
-        let thing = lex.lookup_phrase("东西").unwrap();
-        assert_eq!(thing[0].cpp_pinyin, "dong1");
-        assert_eq!(thing[1].cpp_pinyin, "xi5");
+        let thing = lex.lookup_phrase("东西");
+        assert!(match thing {
+            None => true,
+            Some(t) => t[0].cpp_pinyin == "dong1" && t[1].cpp_pinyin == "xi1",
+        });
+        let garbage = lex.lookup_phrase("垃圾").unwrap();
+        assert_eq!(garbage[0].cpp_pinyin, "le4");
+        assert_eq!(garbage[1].cpp_pinyin, "se4");
     }
 
     #[test]

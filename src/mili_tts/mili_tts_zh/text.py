@@ -127,7 +127,7 @@ class FrontendResult:
 class ZhFrontendClient:
     """Thin subprocess boundary around M0 pure-Rust `zh-frontend --batch-jsonl`."""
 
-    def __init__(self, binary: Path | str | None = None):
+    def __init__(self, binary: Path | str | None = None, yomi_model: Path | str | None = None):
         env_path = os.environ.get("MILI_ZH_FRONTEND_BIN")
         if binary is not None:
             path = Path(binary)
@@ -144,15 +144,28 @@ class ZhFrontendClient:
                 "or set MILI_ZH_FRONTEND_BIN"
             )
         self.binary = path
+        env_yomi = os.environ.get("MILI_YOMI_GGUF")
+        if yomi_model is not None:
+            yomi_path = Path(yomi_model)
+        elif env_yomi:
+            yomi_path = Path(env_yomi)
+        else:
+            yomi_path = None
+        if yomi_path is not None and not yomi_path.is_file():
+            raise FileNotFoundError(f"mili-yomi-zh GGUF not found at {yomi_path}")
+        self.yomi_model = yomi_path
 
     def phonemize_batch(self, texts: list[str], chunk_size: int = 20000) -> list[FrontendResult]:
         """Run M0 `zh-frontend --batch-jsonl` over texts, preserving exact order."""
+        cmd = [str(self.binary), "--batch-jsonl"]
+        if self.yomi_model is not None:
+            cmd.extend(["--yomi", str(self.yomi_model)])
         results: list[FrontendResult] = []
         for start in range(0, len(texts), chunk_size):
             chunk = texts[start : start + chunk_size]
             payload = "".join(json.dumps({"text": t}, ensure_ascii=False) + "\n" for t in chunk)
             proc = subprocess.run(
-                [str(self.binary), "--batch-jsonl"],
+                cmd,
                 input=payload,
                 capture_output=True,
                 text=True,

@@ -40,3 +40,15 @@ artifacts/
 *.env
 .env*
 secrets/
+
+# luroufan-tts local artifacts
+assets_hf/
+data/
+runs/
+outputs/
+mfa_env/
+mfa_models/
+.venv/
+zh_frontend/data/upstream/
+web/dist/
+web/wasm/target/

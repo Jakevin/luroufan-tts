@@ -288,6 +288,9 @@ fn resolve_hanzi_words(words: &mut [WordUnit], jieba: &Jieba, lexicon: &Lexicon)
             tok.source = ResolutionSource::FixedSpan;
         }
     }
+
+    // 6. Taiwan Mandarin overrides locked as `FixedSpan` so `mili-yomi-zh` cannot overwrite them.
+    crate::tw_overrides::apply_taiwan_fixed_overrides(words);
 }
 
 fn is_number_char(c: char) -> bool {

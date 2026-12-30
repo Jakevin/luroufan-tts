@@ -10,6 +10,7 @@ pub mod sandhi;
 pub mod splitter;
 pub mod symbols;
 pub mod tn;
+pub mod tw_overrides;
 
 #[cfg(feature = "neural-yomi")]
 pub use neural_yomi::{MiliYomiZh, NeuralYomiPrediction};
@@ -595,14 +596,8 @@ impl ZhFrontend {
                     }
                 }
                 if py == "r5" {
-                    tok.is_erhua = true;
-                    tok.syl = symbols::ParsedSyllable {
-                        initial: None,
-                        final_id: symbols::SYM_ER,
-                        tone: 5,
-                        base_pinyin: "er".to_string(),
-                    };
-                    tok.lexical_tone = 5;
+                    // Disabled for Taiwan Mandarin: do not let Mainland mili-yomi-zh inject erhua.
+                    continue;
                 } else if let Some(parsed) = symbols::parse_pinyin(py) {
                     if tok.ch == '儿' {
                         tok.is_erhua = false;
@@ -830,7 +825,7 @@ mod tests {
         assert_eq!(fe.frontend("看一看").pinyin, vec!["kan4", "yi5", "kan4"]);
 
         assert_eq!(fe.frontend("礼拜一去").pinyin, vec!["li3", "bai4", "yi1", "qu4"]);
-        assert_eq!(fe.frontend("星期一去").pinyin, vec!["xing1", "qi1", "yi1", "qu4"]);
+        assert_eq!(fe.frontend("星期一去").pinyin, vec!["xing1", "qi2", "yi1", "qu4"]);
         assert_eq!(fe.frontend("一百一十").pinyin, vec!["yi4", "bai3", "yi1", "shi2"]);
 
         assert_eq!(fe.frontend("你好").pinyin, vec!["ni2", "hao3"]);
@@ -843,12 +838,12 @@ mod tests {
         assert_eq!(fe.frontend("获得").pinyin, vec!["huo4", "de2"]);
         assert_eq!(fe.frontend("土地").pinyin, vec!["tu3", "di4"]);
         assert_eq!(fe.frontend("电子").pinyin, vec!["dian4", "zi3"]);
-        assert_eq!(fe.frontend("东西").pinyin, vec!["dong1", "xi5"]);
+        assert_eq!(fe.frontend("东西").pinyin, vec!["dong1", "xi1"]);
 
         let hua = fe.frontend("花儿");
-        assert_eq!(hua.pinyin, vec!["hua1", "er5"]);
+        assert_eq!(hua.pinyin, vec!["hua1", "er2"]);
         assert_eq!(hua.symbols, vec!["<bos>", "h", "ua", "er", "<eos>"]);
-        assert_eq!(hua.tones, vec![0, 0, 1, 5, 0]);
+        assert_eq!(hua.tones, vec![0, 0, 1, 2, 0]);
 
         let er_tong = fe.frontend("儿童");
         assert_eq!(er_tong.pinyin, vec!["er2", "tong2"]);
@@ -878,7 +873,7 @@ mod tests {
         );
         assert_eq!(
             fe.frontend("13800138000.").pinyin,
-            vec!["yao1", "san1", "ba1", "ling2", "ling2", "yao1", "san1", "ba1", "ling2", "ling2", "ling2"]
+            vec!["yi1", "san1", "ba1", "ling2", "ling2", "yi1", "san1", "ba1", "ling2", "ling2", "ling2"]
         );
         assert_eq!(fe.frontend("13800138000.").symbols.iter().filter(|s| s.as_str() == ".").count(), 1);
 
@@ -894,11 +889,11 @@ mod tests {
         assert_eq!(fe.frontend("量一量").pinyin, vec!["liang2", "yi5", "liang2"]);
         assert_eq!(fe.frontend("数一数").pinyin, vec!["shu3", "yi5", "shu3"]);
         assert_eq!(fe.frontend("那一个一个").pinyin, vec!["na4", "yi2", "ge5", "yi2", "ge5"]);
-        assert_eq!(fe.frontend("一点儿时间").pinyin, vec!["yi4", "dian3", "er5", "shi2", "jian1"]);
-        assert_eq!(fe.frontend("闺女儿").pinyin, vec!["gui1", "nu:3", "er5"]);
-        assert_eq!(fe.frontend("孙女儿").pinyin, vec!["sun1", "nu:3", "er5"]);
-        assert_eq!(fe.frontend("外孙女儿").pinyin, vec!["wai4", "sun1", "nu:3", "er5"]);
-        assert_eq!(fe.frontend("儿媳妇儿").pinyin, vec!["er2", "xi2", "fu4", "er5"]);
+        assert_eq!(fe.frontend("一点儿时间").pinyin, vec!["yi4", "dian3", "er2", "shi2", "jian1"]);
+        assert_eq!(fe.frontend("闺女儿").pinyin, vec!["gui1", "nu:3", "er2"]);
+        assert_eq!(fe.frontend("孙女儿").pinyin, vec!["sun1", "nu:3", "er2"]);
+        assert_eq!(fe.frontend("外孙女儿").pinyin, vec!["wai4", "sun1", "nu:3", "er2"]);
+        assert_eq!(fe.frontend("儿媳妇儿").pinyin, vec!["er2", "xi2", "fu4", "er2"]);
     }
 
     #[test]
@@ -911,11 +906,11 @@ mod tests {
             vec!["zui4", "dong4", "ren2", "de5", "yi4", "zhang1"]
         );
         assert_eq!(fe.frontend("写完一章").pinyin, vec!["xie3", "wan2", "yi4", "zhang1"]);
-        assert_eq!(fe.frontend("这一期").pinyin, vec!["zhe4", "yi4", "qi1"]);
+        assert_eq!(fe.frontend("这一期").pinyin, vec!["zhe4", "yi4", "qi2"]);
         assert_eq!(fe.frontend("读完一卷").pinyin, vec!["du2", "wan2", "yi2", "juan4"]);
         assert_eq!(fe.frontend("第一章").pinyin, vec!["di4", "yi1", "zhang1"]);
         assert_eq!(fe.frontend("第一卷").pinyin, vec!["di4", "yi1", "juan4"]);
-        assert_eq!(fe.frontend("第一期").pinyin, vec!["di4", "yi1", "qi1"]);
+        assert_eq!(fe.frontend("第一期").pinyin, vec!["di4", "yi1", "qi2"]);
         // Calendar / ordinal exemptions remain intact
         assert_eq!(fe.frontend("一月").pinyin, vec!["yi1", "yue4"]);
         assert_eq!(fe.frontend("一号").pinyin, vec!["yi1", "hao4"]);

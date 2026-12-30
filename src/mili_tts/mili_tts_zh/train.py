@@ -375,6 +375,19 @@ def main(argv=None):
     train(args)
 
 
+def _normalize_optimizer_for_device(opt: torch.optim.Optimizer, cuda: bool) -> None:
+    """Ensure CUDA-saved fused/channels_last optimizer states run cleanly on MPS/CPU."""
+    if cuda:
+        return
+    for group in opt.param_groups:
+        if "fused" in group:
+            group["fused"] = False
+    for st in opt.state.values():
+        for k, v in list(st.items()):
+            if torch.is_tensor(v):
+                st[k] = v.contiguous()
+
+
 def train(args):
     if args.resume:
         state = read_state(args.resume, args.device)
@@ -461,6 +474,8 @@ def train(args):
         critics.load_state_dict(state["critics"])
         optimizer.load_state_dict(state["optimizer"])
         critic_optimizer.load_state_dict(state["critic_optimizer"])
+        _normalize_optimizer_for_device(optimizer, cuda)
+        _normalize_optimizer_for_device(critic_optimizer, cuda)
         sampler.load_state(state["sampler"])
         if isinstance(state.get("gan_state"), dict):
             gan_state.update(state["gan_state"])
@@ -480,6 +495,7 @@ def train(args):
         if state["step"] > state["recipe"]["gan_start"]:
             critics.load_state_dict(state["critics"])
             critic_optimizer.load_state_dict(state["critic_optimizer"])
+            _normalize_optimizer_for_device(critic_optimizer, cuda)
         identity = read_identity(args.identity) if args.identity else state["identity"]
         step = state["step"]
         recipe["branched_from"] = {

@@ -238,6 +238,7 @@ def main(argv=None):
     parser = argparse.ArgumentParser(prog="mili-tts-zh speak", description="Synthesize Mandarin text to 24 kHz WAV.")
     parser.add_argument("--model", type=Path, required=True)
     parser.add_argument("--zh-frontend", type=Path, default=None)
+    parser.add_argument("--yomi", type=Path, default=None, help="optional mili-yomi-zh GGUF model path")
     source = parser.add_mutually_exclusive_group(required=True)
     source.add_argument("--text")
     source.add_argument("--text-file", type=Path)
@@ -253,7 +254,7 @@ def main(argv=None):
     if args.voice not in model.config.voices:
         parser.error(f"--voice: the model has voices {', '.join(model.config.voices)}")
     text = args.text if args.text is not None else args.text_file.read_text(encoding="utf-8")
-    frontend = ZhFrontendClient(args.zh_frontend)
+    frontend = ZhFrontendClient(args.zh_frontend, yomi_model=args.yomi)
     wave, spoken = speak(model, frontend, text, args.voice, args.speed, args.pitch_shift, args.seed, args.pitch_range)
     args.output.parent.mkdir(parents=True, exist_ok=True)
     sf.write(args.output, wave.numpy(), model.config.sample_rate, subtype="PCM_16")

@@ -166,7 +166,7 @@ fn adversarial_500_mandarin_suite() {
         ("重要", &["zhong4", "yao4"]),
         ("成长", &["cheng2", "zhang3"]),
         ("长短", &["chang2", "duan3"]),
-        ("长期", &["chang2", "qi1"]),
+        ("长期", &["chang2", "qi2"]),
         ("校长", &["xiao4", "zhang3"]),
         ("还书", &["huan2", "shu1"]),
         ("还是", &["hai2", "shi4"]),
@@ -192,9 +192,9 @@ fn adversarial_500_mandarin_suite() {
         ("朝代", &["chao2", "dai4"]),
         ("地道", &["di4", "dao4"]),
         ("地藏", &["di4", "zang4"]),
-        ("大夫", &["dai4", "fu5"]),
-        ("丈夫", &["zhang4", "fu5"]),
-        ("便宜", &["pian2", "yi5"]),
+        ("大夫", &["dai4", "fu1"]),
+        ("丈夫", &["zhang4", "fu1"]),
+        ("便宜", &["pian2", "yi2"]),
         ("方便", &["fang1", "bian4"]),
         ("会计", &["kuai4", "ji4"]),
         ("开会", &["kai1", "hui4"]),
@@ -276,11 +276,11 @@ fn adversarial_500_mandarin_suite() {
         ("超过", &["chao1", "guo4"]),
         ("经过", &["jing1", "guo4"]),
         // True neutral-tone words & particles
-        ("东西", &["dong1", "xi5"]),
+        ("东西", &["dong1", "xi1"]),
         ("妈妈", &["ma1", "ma5"]),
-        ("喜欢", &["xi3", "huan5"]),
+        ("喜欢", &["xi3", "huan1"]),
         ("桌子", &["zhuo1", "zi5"]),
-        ("朋友", &["peng2", "you5"]),
+        ("朋友", &["peng2", "you3"]),
         ("我的", &["wo3", "de5"]),
         ("去了", &["qu4", "le5"]),
         ("看着", &["kan4", "zhe5"]),
@@ -303,12 +303,12 @@ fn adversarial_500_mandarin_suite() {
         ("姐姐", &["jie3", "jie5"]),
         ("弟弟", &["di4", "di5"]),
         ("妹妹", &["mei4", "mei5"]),
-        ("时候", &["shi2", "hou5"]),
-        ("明白", &["ming2", "bai5"]),
-        ("清楚", &["qing1", "chu5"]),
-        ("事情", &["shi4", "qing5"]),
-        ("眼睛", &["yan3", "jing5"]),
-        ("衣服", &["yi1", "fu5"]),
+        ("时候", &["shi2", "hou4"]),
+        ("明白", &["ming2", "bai2"]),
+        ("清楚", &["qing1", "chu3"]),
+        ("事情", &["shi4", "qing2"]),
+        ("眼睛", &["yan3", "jing1"]),
+        ("衣服", &["yi1", "fu2"]),
         ("枕头", &["zhen3", "tou5"]),
         // AA numeral exemption (second 三 MUST NOT neutralize!)
         ("三三两两", &["san1", "san1", "liang2", "liang3"]),
@@ -324,8 +324,8 @@ fn adversarial_500_mandarin_suite() {
         // Exemptions
         ("礼拜一", &["li3", "bai4", "yi1"]),
         ("礼拜一去", &["li3", "bai4", "yi1", "qu4"]),
-        ("星期一", &["xing1", "qi1", "yi1"]),
-        ("星期一去", &["xing1", "qi1", "yi1", "qu4"]),
+        ("星期一", &["xing1", "qi2", "yi1"]),
+        ("星期一去", &["xing1", "qi2", "yi1", "qu4"]),
         ("周一", &["zhou1", "yi1"]),
         ("周一见", &["zhou1", "yi1", "jian4"]),
         ("第一", &["di4", "yi1"]),
@@ -356,7 +356,7 @@ fn adversarial_500_mandarin_suite() {
         ("万一", &["wan4", "yi1"]),
         ("之一", &["zhi1", "yi1"]),
         ("其一", &["qi2", "yi1"]),
-        ("13800138000", &["yao1", "san1", "ba1", "ling2", "ling2", "yao1", "san1", "ba1", "ling2", "ling2", "ling2"]),
+        ("13800138000", &["yi1", "san1", "ba1", "ling2", "ling2", "yi1", "san1", "ba1", "ling2", "ling2", "ling2"]),
         ("2026-01-01", &["er4", "ling2", "er4", "liu4", "nian2", "yi1", "yue4", "yi1", "ri4"]),
         // A一A neutral tone 5
         ("看一看", &["kan4", "yi5", "kan4"]),
@@ -524,52 +524,51 @@ fn adversarial_500_mandarin_suite() {
     }
 
     // =========================================================================
-    // Category 6: Erhua vs NON-erhua (50 cases)
-    // =========================================================================
+    // Category 6: Erhua disabled for Taiwan Mandarin (all `儿` keep lexical `er2`)
     let cat6_erhua: &[(&str, &[&str])] = &[
-        ("一点儿", &["yi4", "dian3", "er5"]),
-        ("花儿", &["hua1", "er5"]),
-        ("玩儿", &["wan2", "er5"]),
-        ("哪儿", &["na3", "er5"]),
-        ("这儿", &["zhe4", "er5"]),
-        ("那儿", &["na4", "er5"]),
-        ("事儿", &["shi4", "er5"]),
-        ("门儿", &["men2", "er5"]),
-        ("一会儿", &["yi2", "hui4", "er5"]),
-        ("小孩儿", &["xiao3", "hai2", "er5"]),
-        ("鸟儿", &["niao3", "er5"]),
-        ("歌儿", &["ge1", "er5"]),
-        ("画儿", &["hua4", "er5"]),
-        ("味儿", &["wei4", "er5"]),
-        ("劲儿", &["jin4", "er5"]),
-        ("聊天儿", &["liao2", "tian1", "er5"]),
-        ("慢慢儿", &["man4", "man4", "er5"]),
-        ("一块儿", &["yi2", "kuai4", "er5"]),
-        ("没门儿", &["mei2", "men2", "er5"]),
-        ("有空儿", &["you3", "kong4", "er5"]),
-        ("宝贝儿", &["bao3", "bei4", "er5"]),
-        ("大伙儿", &["da4", "huo3", "er5"]),
-        ("老头儿", &["lao3", "tou2", "er5"]),
-        ("胡同儿", &["hu2", "tong4", "er5"]),
-        ("拐弯儿", &["guai3", "wan1", "er5"]),
-        ("差点儿", &["cha4", "dian3", "er5"]),
-        ("有点儿", &["you2", "dian3", "er5"]),
-        ("快点儿", &["kuai4", "dian3", "er5"]),
-        ("这边儿", &["zhe4", "bian1", "er5"]),
-        ("那边儿", &["na4", "bian1", "er5"]),
+        ("一点儿", &["yi4", "dian3", "er2"]),
+        ("花儿", &["hua1", "er2"]),
+        ("玩儿", &["wan2", "er2"]),
+        ("哪儿", &["na3", "er2"]),
+        ("这儿", &["zhe4", "er2"]),
+        ("那儿", &["na4", "er2"]),
+        ("事儿", &["shi4", "er2"]),
+        ("门儿", &["men2", "er2"]),
+        ("一会儿", &["yi2", "hui4", "er2"]),
+        ("小孩儿", &["xiao3", "hai2", "er2"]),
+        ("鸟儿", &["niao3", "er2"]),
+        ("歌儿", &["ge1", "er2"]),
+        ("画儿", &["hua4", "er2"]),
+        ("味儿", &["wei4", "er2"]),
+        ("劲儿", &["jin4", "er2"]),
+        ("聊天儿", &["liao2", "tian1", "er2"]),
+        ("慢慢儿", &["man4", "man4", "er2"]),
+        ("一块儿", &["yi2", "kuai4", "er2"]),
+        ("没门儿", &["mei2", "men2", "er2"]),
+        ("有空儿", &["you3", "kong4", "er2"]),
+        ("宝贝儿", &["bao3", "bei4", "er2"]),
+        ("大伙儿", &["da4", "huo3", "er2"]),
+        ("老头儿", &["lao3", "tou2", "er2"]),
+        ("胡同儿", &["hu2", "tong4", "er2"]),
+        ("拐弯儿", &["guai3", "wan1", "er2"]),
+        ("差点儿", &["cha4", "dian3", "er2"]),
+        ("有点儿", &["you2", "dian3", "er2"]),
+        ("快点儿", &["kuai4", "dian3", "er2"]),
+        ("这边儿", &["zhe4", "bian1", "er2"]),
+        ("那边儿", &["na4", "bian1", "er2"]),
     ];
     for &(inp, exp) in cat6_erhua {
         let out = fe.frontend(inp);
         assert_zh_l1_1_invariants(inp, &out);
         let exp_s: Vec<String> = exp.iter().map(|s| s.to_string()).collect();
-        let has_er5_sym = out.symbols.len() >= 2
+        let has_er2_sym = out.symbols.len() >= 2
             && out.symbols[out.symbols.len() - 2] == "er"
-            && out.tones[out.tones.len() - 2] == 5;
-        if out.pinyin == exp_s && has_er5_sym {
+            && out.tones[out.tones.len() - 2] == 2;
+        if out.pinyin == exp_s && has_er2_sym {
             suite.passed += 1;
         } else {
             suite.failures.push(format!(
-                "[erhua] {inp:?}: expected {exp_s:?} + (er,5), got pinyin={:?} syms={:?} tones={:?}",
+                "[erhua] {inp:?}: expected {exp_s:?} + (er,2), got pinyin={:?} syms={:?} tones={:?}",
                 out.pinyin, out.symbols, out.tones
             ));
         }
@@ -628,10 +627,10 @@ fn adversarial_500_mandarin_suite() {
         ("2/3", &["san1", "fen1", "zhi1", "er4"]),
         ("5/8", &["ba1", "fen1", "zhi1", "wu3"]),
         // Temperatures (4)
-        ("-5.5℃", &["ling2", "xia4", "wu2", "dian3", "wu3", "she4", "shi4", "du4"]),
-        ("36.5℃", &["san1", "shi2", "liu4", "dian3", "wu3", "she4", "shi4", "du4"]),
-        ("0°C", &["ling2", "she4", "shi4", "du4"]),
-        ("-10°C", &["ling2", "xia4", "shi2", "she4", "shi4", "du4"]),
+        ("-5.5℃", &["she4", "shi4", "ling2", "xia4", "wu2", "dian3", "wu3", "du4"]),
+        ("36.5℃", &["she4", "shi4", "san1", "shi2", "liu4", "dian3", "wu3", "du4"]),
+        ("0°C", &["she4", "shi4", "ling2", "du4"]),
+        ("-10°C", &["she4", "shi4", "ling2", "xia4", "shi2", "du4"]),
         // Currency (6)
         ("¥199.50", &["yi4", "bai2", "jiu3", "shi2", "jiu2", "dian3", "wu3", "yuan2"]),
         ("￥199.50", &["yi4", "bai2", "jiu3", "shi2", "jiu2", "dian3", "wu3", "yuan2"]),
@@ -645,19 +644,19 @@ fn adversarial_500_mandarin_suite() {
         ("-3.2%", &["fu4", "bai3", "fen1", "zhi1", "san1", "dian3", "er4"]),
         ("-12.5%", &["fu4", "bai3", "fen1", "zhi1", "shi2", "er4", "dian3", "wu3"]),
         // Units (10)
-        ("50km", &["wu3", "shi2", "qian1", "mi3"]),
-        ("10kg", &["shi2", "qian1", "ke4"]),
+        ("50km", &["wu3", "shi2", "gong1", "li3"]),
+        ("10kg", &["shi2", "gong1", "jin1"]),
         ("25ms", &["er4", "shi2", "wu3", "hao2", "miao3"]),
         ("3.5GHz", &["san1", "dian3", "wu3", "ji2", "he4", "zi1"]),
         ("512MB", &["wu2", "bai3", "yi1", "shi2", "er4", "zhao4", "zi4", "jie2"]),
-        ("100km/h", &["yi4", "bai3", "qian1", "mi2", "mei2", "xiao3", "shi2"]),
-        ("100cm", &["yi4", "bai3", "li2", "mi3"]),
+        ("100km/h", &["yi4", "bai3", "gong1", "li2", "mei2", "xiao3", "shi2"]),
+        ("100cm", &["yi4", "bai3", "gong1", "fen1"]),
         ("5mm", &["wu3", "hao2", "mi3"]),
         ("20GB", &["er4", "shi2", "ji2", "zi4", "jie2"]),
         ("500ml", &["wu2", "bai3", "hao2", "sheng1"]),
         // Phone / serial (2)
-        ("010-12345678", &["ling2", "yao1", "ling2", "yao1", "er4", "san1", "si4", "wu3", "liu4", "qi1", "ba1"]),
-        ("400-800-1234", &["si4", "ling2", "ling2", "ba1", "ling2", "ling2", "yao1", "er4", "san1", "si4"]),
+        ("010-12345678", &["ling2", "yi1", "ling2", "yi1", "er4", "san1", "si4", "wu3", "liu4", "qi1", "ba1"]),
+        ("400-800-1234", &["si4", "ling2", "ling2", "ba1", "ling2", "ling2", "yi1", "er4", "san1", "si4"]),
         // Negatives, decimals, large numbers, fullwidth (7)
         ("-42", &["fu4", "si4", "shi2", "er4"]),
         ("3.14", &["san1", "dian3", "yi1", "si4"]),
@@ -697,7 +696,7 @@ fn adversarial_500_mandarin_suite() {
     let cat8_mixed: &[(&str, &[&str])] = &[
         ("打开App连接Wi-Fi", &["da3", "kai1", "ai4", "pu5", "lian2", "jie1", "wai1", "fai1"]),
         ("支持5G网络", &["zhi1", "chi2", "wu3", "ji4", "wang3", "luo4"]),
-        ("他今天星期一去银行", &["xing1", "qi1", "yi1", "qu4", "yin2", "hang2"]),
+        ("他今天星期一去银行", &["xing1", "qi2", "yi1", "qu4", "yin2", "hang2"]),
         ("这本小说一共有一行人", &["yi4", "xing2", "ren2"]),
         ("纸上写了一行字", &["yi4", "hang2", "zi4"]),
         ("这个问题不一般", &["bu2", "yi4", "ban1"]),
@@ -707,14 +706,14 @@ fn adversarial_500_mandarin_suite() {
         ("太黑了我看不见", &["kan4", "bu5", "jian4"]),
         ("我们去展览馆看展", &["zhan2", "lan2", "guan3"]),
         ("它只是一只纸老虎", &["zhi3", "lao2", "hu3"]),
-        ("花园里开满花儿", &["hua1", "er5"]),
+        ("花园里开满花儿", &["hua1", "er2"]),
         ("儿童节快乐", &["er2", "tong2", "jie2", "kuai4", "le4"]),
         ("他获得了冠军", &["huo4", "de2"]),
         ("这片土地很肥沃", &["tu3", "di4"]),
-        ("电子和原子", &["dian4", "zi3", "he2", "yuan2", "zi3"]),
-        ("我买了一点儿东西", &["yi4", "dian3", "er5", "dong1", "xi5"]),
-        ("今天温度-5.5℃", &["ling2", "xia4", "wu2", "dian3", "wu3", "she4", "shi4", "du4"]),
-        ("手机号码13800138000", &["yao1", "san1", "ba1", "ling2", "ling2", "yao1", "san1", "ba1", "ling2", "ling2", "ling2"]),
+        ("电子和原子", &["dian4", "zi3", "han4", "yuan2", "zi3"]),
+        ("我买了一点儿东西", &["yi4", "dian3", "er2", "dong1", "xi1"]),
+        ("今天温度-5.5℃", &["she4", "shi4", "ling2", "xia4", "wu2", "dian3", "wu3", "du4"]),
+        ("手机号码13800138000", &["yi1", "san1", "ba1", "ling2", "ling2", "yi1", "san1", "ba1", "ling2", "ling2", "ling2"]),
     ];
     for &(inp, sub) in cat8_mixed {
         suite.check_pinyin_contains("mixed", inp, sub);
