@@ -35,7 +35,7 @@
       </div>
     </form>
     <div id="rice" lang="zh-Hant" aria-live="off"></div>
-    <p class="status"><span id="note" role="status">The first visit downloads about 6.8 MB, which is then cached on this device.</span> <a id="save" download="luroufan-tts.wav" hidden>Save WAV</a></p>
+    <p class="status"><span id="note" role="status">The first visit downloads about 4.4 MB, which is then cached on this device.</span> <a id="save" download="luroufan-tts.wav" hidden>Save WAV</a></p>
     <div id="samples">
       <button type="button"><span lang="zh-Hant">今天星期五下午2點，我們在台北101見面，手機打0912-345-678。</span><small>Let's meet at Taipei 101 this Friday at 2 PM; call 0912-345-678.</small></button>
       <button type="button"><span lang="zh-Hant">這份報告的研究步驟和品質都很重要，記得先儲存，不要和塑膠垃圾混在一起。</span><small>Research steps and quality matter; save it and keep plastic trash separate.</small></button>
@@ -58,7 +58,7 @@
 
   <section>
     <h2>Use in any website (one line)</h2>
-    <p>No backend or bundler required. Import directly from Cloudflare Pages CDN with CORS enabled (~6.8 MB cached locally after first call):</p>
+    <p>No backend or bundler required. Import directly from Cloudflare Pages CDN with CORS enabled (~4.4 MB cached locally after first call, ~3.6 MB gzipped):</p>
     <pre><code>&lt;button onclick="import('https://luroufan-tts.jakevin.uk/luroufan.js').then(m =&gt; m.speak('哈囉！今天星期三，我們一起去吃滷肉飯！'))"&gt;Speak&lt;/button&gt;</code></pre>
     <p>Also exports <code>preload()</code>, <code>synthesize(text, { speed, pitch, onProgress })</code> (returns a WAV Blob), and <code>stop()</code>. See <a href="https://github.com/Jakevin/luroufan-tts">GitHub</a> for details.</p>
   </section>

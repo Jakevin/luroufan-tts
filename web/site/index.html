@@ -38,7 +38,7 @@
       </div>
     </form>
     <div id="rice" aria-live="off"></div>
-    <p class="status"><span id="note" role="status">第一次開啟需下載約 6.8 MB 模型，之後會快取在這台裝置上。</span> <a id="save" download="luroufan-tts.wav" hidden>下載 WAV</a></p>
+    <p class="status"><span id="note" role="status">第一次開啟需下載約 4.4 MB 模型，之後會快取在這台裝置上。</span> <a id="save" download="luroufan-tts.wav" hidden>下載 WAV</a></p>
     <div id="samples">
       <button type="button">今天星期五下午2點，我們在台北101見面，手機打0912-345-678。</button>
       <button type="button">這份報告的研究步驟和品質都很重要，記得先儲存，不要和塑膠垃圾混在一起。</button>
@@ -61,7 +61,7 @@
 
   <section>
     <h2>網站一行直接使用</h2>
-    <p>不必安裝套件或架設後端，在任何網頁加上一行即可用台灣國語女聲本地朗讀（支援 CORS，首次約 6.8 MB 快取於瀏覽器）：</p>
+    <p>不必安裝套件或架設後端，在任何網頁加上一行即可用台灣國語女聲本地朗讀（支援 CORS，首次約 4.4 MB 快取於瀏覽器，經 gzip 壓縮後流量約 3.6 MB）：</p>
     <pre><code>&lt;button onclick="import('https://luroufan-tts.jakevin.uk/luroufan.js').then(m =&gt; m.speak('哈囉！今天星期三，我們一起去吃滷肉飯！'))"&gt;唸出來&lt;/button&gt;</code></pre>
     <p>也支援 <code>synthesize(text, { speed, pitch, onProgress })</code> 取得 WAV Blob 與 <code>stop()</code>，完整說明見 <a href="https://github.com/Jakevin/luroufan-tts">GitHub</a>。</p>
   </section>

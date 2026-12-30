@@ -1104,6 +1104,42 @@ def compile_poly_candidates(
     return len(raw), len(compressed)
 
 
+def compile_jieba(
+    src_path: Path,
+    out_path: Path,
+    min_freq: int = 50,
+    protected_words: set[str] | None = None,
+) -> tuple[int, int]:
+    """Prune rare multi-char entries from jieba_dict.txt and compress with zlib level 9."""
+    protected = protected_words or set()
+    raw_text = src_path.read_text(encoding="utf-8")
+    kept: list[str] = []
+    total_lines = 0
+    for line in raw_text.splitlines():
+        if not line.strip():
+            continue
+        total_lines += 1
+        parts = line.split()
+        if len(parts) < 2:
+            continue
+        word = parts[0]
+        try:
+            freq = int(parts[1])
+        except ValueError:
+            freq = 0
+        if len(word) == 1 or freq >= min_freq or word in protected:
+            kept.append(line)
+    payload = ("\n".join(kept) + "\n").encode("utf-8")
+    compressed = zlib.compress(payload, level=9)
+    out_path.write_bytes(compressed)
+    ratio = (len(compressed) / len(payload) * 100.0) if payload else 0.0
+    print(
+        f"  zlib-9 jieba_dict.txt (min_freq={min_freq}, kept {len(kept):,}/{total_lines:,}): "
+        f"raw={len(payload):,} bytes -> compressed={len(compressed):,} bytes ({ratio:.1f}%) -> {out_path}"
+    )
+    return len(payload), len(compressed)
+
+
 def compress_zlib(src_path: Path, dst_path: Path, label: str) -> tuple[int, int]:
     raw = src_path.read_bytes()
     compressed = zlib.compress(raw, level=9)
@@ -1139,6 +1175,12 @@ def main() -> None:
         action="store_true",
         help="Compile only poly_candidates.txt.zlib (requires --cpp-polyphones)",
     )
+    parser.add_argument(
+        "--jieba-min-freq",
+        type=int,
+        default=50,
+        help="Minimum frequency to keep multi-char entries in jieba_dict.zlib (0 keeps all)",
+    )
     args = parser.parse_args()
     args.out_dir.mkdir(parents=True, exist_ok=True)
 
@@ -1161,10 +1203,18 @@ def main() -> None:
     compile_opencc(args.upstream, opencc_path)
 
     print("Compressing embedded assets (zlib level 9)...")
+    protected_jieba = set(CURATED_OVERRIDES) | set(TAIWAN_OVERRIDES) | {"这事", "行得通", "水杯", "背起"}
     totals = [
         compress_zlib(lexicon_path, args.out_dir / "lexicon.bin.zlib", "lexicon.bin"),
         compress_zlib(opencc_path, args.out_dir / "opencc_t2s.bin.zlib", "opencc_t2s.bin"),
-        compress_zlib(jieba_src_path, args.out_dir / "jieba_dict.zlib", "jieba_dict.txt"),
+        compile_jieba(
+            jieba_src_path,
+            args.out_dir / "jieba_dict.zlib",
+            min_freq=args.jieba_min_freq,
+            protected_words=protected_jieba,
+        )
+        if args.jieba_min_freq > 0
+        else compress_zlib(jieba_src_path, args.out_dir / "jieba_dict.zlib", "jieba_dict.txt"),
     ]
     if args.cpp_polyphones is not None:
         print("Compiling poly_candidates.txt.zlib...")

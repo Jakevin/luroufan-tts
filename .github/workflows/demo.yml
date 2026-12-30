@@ -18,7 +18,7 @@ concurrency:
 
 env:
   # The revision of huggingface.co/Jakevin/luroufan-tts the page serves. The checksums below belong to it.
-  WEIGHTS: e69fa6f96c42112ff85ec426e047d04bdf6c06af
+  WEIGHTS: feb0c7ca3da2a788f7a26b7a2fafb5522660714b
   WASM_BINDGEN: 0.2.130
 
 jobs:
@@ -42,15 +42,15 @@ jobs:
       - name: Download the weights
         working-directory: ${{ runner.temp }}
         run: |
-          for file in luroufan-tts-zh/luroufan-girl-tw-q2_lm.gguf mili-yomi-zh/mili-yomi-zh-q4_1.gguf; do
+          for file in luroufan-tts-zh/luroufan-girl-tw-q2_lm.gguf mili-yomi-zh/mili-yomi-zh-q2_lm.gguf; do
             curl -fsSLO --retry 3 "https://huggingface.co/Jakevin/luroufan-tts/resolve/$WEIGHTS/$file"
           done
           sha256sum --check <<'SUMS'
           a540f880c9d958017a6c4d8f1a636b904f24226e97fcb3794647be480656a43e  luroufan-girl-tw-q2_lm.gguf
-          7dc78a5d8e5f6b6b7859f724ca53c3cd6666f760fd0d9bf8d4330fc971e34476  mili-yomi-zh-q4_1.gguf
+          d9f626eeb963f56f20f2f6a196516d587839089eebf749fe4403438fb7c36bb3  mili-yomi-zh-q2_lm.gguf
           SUMS
       - name: Build the page
-        run: node web/build.mjs "$RUNNER_TEMP/mili-yomi-zh-q4_1.gguf" "$RUNNER_TEMP/luroufan-girl-tw-q2_lm.gguf"
+        run: node web/build.mjs "$RUNNER_TEMP/mili-yomi-zh-q2_lm.gguf" "$RUNNER_TEMP/luroufan-girl-tw-q2_lm.gguf"
       - uses: actions/upload-pages-artifact@v3
         with:
           path: web/dist
