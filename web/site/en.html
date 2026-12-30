@@ -6,10 +6,10 @@
 <meta name="description" content="Type a sentence in Taiwan Mandarin and your browser reads it aloud locally. The compact web female voice is 2.96 MiB (Q4_1). No server involved.">
 <meta property="og:title" content="luroufan-tts: Taiwan Mandarin speech synthesis in the browser">
 <meta property="og:description" content="Type a sentence in Taiwan Mandarin and your browser reads it aloud locally. The compact web female voice is 2.96 MiB (Q4_1). No server involved.">
-<meta property="og:image" content="https://jakevin.github.io/luroufan-tts/banner.png">
+<meta property="og:image" content="https://luroufan-tts.jakevin.uk/banner.png">
 <meta name="theme-color" content="#1c6b4a">
-<link rel="alternate" hreflang="zh-Hant" href="https://jakevin.github.io/luroufan-tts/">
-<link rel="alternate" hreflang="en" href="https://jakevin.github.io/luroufan-tts/en.html">
+<link rel="alternate" hreflang="zh-Hant" href="https://luroufan-tts.jakevin.uk/">
+<link rel="alternate" hreflang="en" href="https://luroufan-tts.jakevin.uk/en.html">
 <link rel="icon" href="icon.png">
 <link rel="stylesheet" href="style.css">
 
@@ -58,8 +58,8 @@
 
   <section>
     <h2>Use in any website (one line)</h2>
-    <p>No backend or bundler required. Import directly from GitHub Pages with CORS enabled (~8.1 MB cached locally after first call):</p>
-    <pre><code>&lt;button onclick="import('https://jakevin.github.io/luroufan-tts/luroufan.js').then(m =&gt; m.speak('哈囉！今天星期三，我們一起去吃滷肉飯！'))"&gt;Speak&lt;/button&gt;</code></pre>
+    <p>No backend or bundler required. Import directly from Cloudflare Pages CDN with CORS enabled (~8.1 MB cached locally after first call):</p>
+    <pre><code>&lt;button onclick="import('https://luroufan-tts.jakevin.uk/luroufan.js').then(m =&gt; m.speak('哈囉！今天星期三，我們一起去吃滷肉飯！'))"&gt;Speak&lt;/button&gt;</code></pre>
     <p>Also exports <code>preload()</code>, <code>synthesize(text, { speed, pitch, onProgress })</code> (returns a WAV Blob), and <code>stop()</code>. See <a href="https://github.com/Jakevin/luroufan-tts">GitHub</a> for details.</p>
   </section>
 

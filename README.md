@@ -3,7 +3,7 @@
 <p align="center"><strong>luroufan-tts</strong> — 台灣國語版 <code>mili-tts</code>（450 萬參數、單一聲音 <code>4.82 MiB</code>，可直接於瀏覽器 WebAssembly 離線合成 24 kHz 語音）</p>
 
 <p align="center">
-  <a href="https://jakevin.github.io/luroufan-tts/"><strong>Live Demo (GitHub Pages)</strong></a> ·
+  <a href="https://luroufan-tts.jakevin.uk/"><strong>Live Demo (Cloudflare Pages)</strong></a> ·
   <a href="#1-網站一行直接使用免安裝免後端"><strong>網站一行直接使用</strong></a> ·
   <a href="https://huggingface.co/Jakevin/luroufan-tts"><strong>Models (Hugging Face)</strong></a> ·
   <a href="LUROUFAN_REPORT.md"><strong>Build Report</strong></a>
@@ -13,7 +13,7 @@
   <a href="LICENSE"><img alt="License: Apache-2.0" src="assets/badges/license.svg"></a>
   <img alt="Parameters: 4.5M" src="assets/badges/parameters.svg">
   <a href="https://huggingface.co/Jakevin/luroufan-tts"><img alt="Weights: 4.82 MiB per voice" src="assets/badges/weights.svg"></a>
-  <a href="https://jakevin.github.io/luroufan-tts/"><img alt="Runs in browser: WebAssembly" src="assets/badges/browser.svg"></a>
+  <a href="https://luroufan-tts.jakevin.uk/"><img alt="Runs in browser: WebAssembly" src="assets/badges/browser.svg"></a>
   <img alt="Python 3.11+" src="assets/badges/python.svg">
 </p>
 
@@ -54,17 +54,17 @@
 
 ### 1. 網站一行直接使用（免安裝、免後端）
 
-直接透過 GitHub Pages CDN 引入 [`luroufan.js`](https://jakevin.github.io/luroufan-tts/luroufan.js)（支援 CORS，零依賴、首次呼叫下載並快取約 `8.1 MiB` 女聲 `Q4_1` 模型於瀏覽器，文字完全不離開裝置）：
+直接透過 Cloudflare Pages 全球 CDN 引入 [`luroufan.js`](https://luroufan-tts.jakevin.uk/luroufan.js)（支援 CORS 與 immutable 快取，零依賴、首次呼叫下載並快取約 `8.1 MiB` 女聲 `Q4_1` 模型於瀏覽器，文字完全不離開裝置；備援鏡像：`https://jakevin.github.io/luroufan-tts/luroufan.js`）：
 
 ```html
-<button onclick="import('https://jakevin.github.io/luroufan-tts/luroufan.js').then(m => m.speak('哈囉！今天星期三，我們一起去吃滷肉飯！'))">唸出來</button>
+<button onclick="import('https://luroufan-tts.jakevin.uk/luroufan.js').then(m => m.speak('哈囉！今天星期三，我們一起去吃滷肉飯！'))">唸出來</button>
 ```
 
 進階用法（調整語速／音高、顯示下載進度、取得 WAV Blob、停止播放）：
 
 ```html
 <script type="module">
-  import { preload, speak, synthesize, stop } from "https://jakevin.github.io/luroufan-tts/luroufan.js";
+  import { preload, speak, synthesize, stop } from "https://luroufan-tts.jakevin.uk/luroufan.js";
 
   // 選用：預先下載並快取模型
   await preload({ onProgress: ({ progress }) => console.log(`${Math.round(progress * 100)}%`) });
@@ -79,7 +79,7 @@
 ```
 
 ### 2. 直接在瀏覽器試用 Demo 頁
-打開 **[https://jakevin.github.io/luroufan-tts/](https://jakevin.github.io/luroufan-tts/)** — 網頁版僅保留精簡女聲 `luroufan-girl-tw-q4_1.gguf`（`2.96 MiB`）且隱藏漢語拼音顯示，首次下載約 8 MB 後快取於本機，文字完全不離開瀏覽器。更高精度 `Q8_0` 與男聲 `luroufan` 可至 Hugging Face 下載。
+打開 **[https://luroufan-tts.jakevin.uk/](https://luroufan-tts.jakevin.uk/)**（GitHub Pages 鏡像：https://jakevin.github.io/luroufan-tts/ ）— 網頁版僅保留精簡女聲 `luroufan-girl-tw-q4_1.gguf`（`2.96 MiB`）且隱藏漢語拼音顯示，首次下載約 8 MB 後快取於本機，文字完全不離開瀏覽器。更高精度 `Q8_0` 與男聲 `luroufan` 可至 Hugging Face 下載。
 
 ### 3. 本機建置 WebAssembly Demo
 

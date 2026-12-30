@@ -1,6 +1,6 @@
 // Zero-dependency browser SDK for luroufan-tts (Taiwan Mandarin, 100% client-side WebAssembly).
 // Usage:
-//   import { speak, synthesize, preload, stop } from "https://jakevin.github.io/luroufan-tts/luroufan.js";
+//   import { speak, synthesize, preload, stop } from "https://luroufan-tts.jakevin.uk/luroufan.js";
 //   await speak("哈囉！今天星期三，我們一起去吃滷肉飯！");
 import { rest, rested, wav } from "./reading.js";
 

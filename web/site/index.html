@@ -6,10 +6,10 @@
 <meta name="description" content="輸入一句台灣中文，瀏覽器直接在本地唸出來。網頁版單一女聲模型僅 2.96 MiB（Q4_1），文字不會離開你的裝置。">
 <meta property="og:title" content="luroufan-tts：台灣國語端側語音合成">
 <meta property="og:description" content="輸入一句台灣中文，瀏覽器直接在本地唸出來。網頁版單一女聲模型僅 2.96 MiB（Q4_1），文字不會離開你的裝置。">
-<meta property="og:image" content="https://jakevin.github.io/luroufan-tts/banner.png">
+<meta property="og:image" content="https://luroufan-tts.jakevin.uk/banner.png">
 <meta name="theme-color" content="#1c6b4a">
-<link rel="alternate" hreflang="zh-Hant" href="https://jakevin.github.io/luroufan-tts/">
-<link rel="alternate" hreflang="en" href="https://jakevin.github.io/luroufan-tts/en.html">
+<link rel="alternate" hreflang="zh-Hant" href="https://luroufan-tts.jakevin.uk/">
+<link rel="alternate" hreflang="en" href="https://luroufan-tts.jakevin.uk/en.html">
 <link rel="icon" href="icon.png">
 <script>
   try { if ((localStorage.language ?? (navigator.languages.some((l) => /^zh/i.test(l)) ? "zh" : "en")) === "en") location.replace("en.html"); } catch {}
@@ -62,7 +62,7 @@
   <section>
     <h2>網站一行直接使用</h2>
     <p>不必安裝套件或架設後端，在任何網頁加上一行即可用台灣國語女聲本地朗讀（支援 CORS，首次約 8.1 MB 快取於瀏覽器）：</p>
-    <pre><code>&lt;button onclick="import('https://jakevin.github.io/luroufan-tts/luroufan.js').then(m =&gt; m.speak('哈囉！今天星期三，我們一起去吃滷肉飯！'))"&gt;唸出來&lt;/button&gt;</code></pre>
+    <pre><code>&lt;button onclick="import('https://luroufan-tts.jakevin.uk/luroufan.js').then(m =&gt; m.speak('哈囉！今天星期三，我們一起去吃滷肉飯！'))"&gt;唸出來&lt;/button&gt;</code></pre>
     <p>也支援 <code>synthesize(text, { speed, pitch, onProgress })</code> 取得 WAV Blob 與 <code>stop()</code>，完整說明見 <a href="https://github.com/Jakevin/luroufan-tts">GitHub</a>。</p>
   </section>
 
