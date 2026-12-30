@@ -17,7 +17,7 @@
 
 ## v2 架構亮點（純 `chibi-tts` + 台灣原生 `luroufan-yomi`）
 
-`v2-chibi` 分支已**完全移除**舊版 `mili-tts` 程式碼、權重、`jieba`、`OpenCC` 與 `lexicon.bin`，改以純 `chibi-tts`／`chibi-runtime` 架構從頭重寫：
+`luroufan-tts` v2.1 已將執行期與前端重寫為純 `chibi-tts`／`chibi-runtime` + 台灣原生 `luroufan-yomi`（移除 `jieba`、`OpenCC` 與 `lexicon.bin`）：
 
 1. **純 Rust 台灣原生前端 `crates/yomi`（`luroufan-yomi` v2.1）**
    - 2.15M 參數 6 層 RoPE Transformer（`emb=64`, `d=192`, `6L`, `heads=4`, `ff=384`, GELU，`char_vocab=4,340`），直接輸入繁體中文並預測台灣音節、聲調與韻律斷句（`#1`；`#2` 僅限 `、` / `：` 標點）。
@@ -25,9 +25,9 @@
    - 驗證集準確率（`runs/v2_yomi_v2/best.pt`）：`syl=99.80%`, `tone=99.36%`, `both=99.26%`, `brk=93.06%`。
    - 測試集準確率（42 句難題，862 漢字，`q4_1` 與 `q8_0` 無損對齊）：`syl=99.07%`, `tone=98.26%`, **`both=98.26%`**, **`brk=94.90%`**, `spurious_#2=0`。
 
-2. **目前網頁預覽為混合過渡版（純執行期＋已驗證女聲權重）**
-   - 執行期與前端已 100% 切換為純 `chibi-runtime` WASM（`322 KiB`）＋台灣原生 `luroufan-yomi` v2.1（`1.39 MiB`），總下載 **`3.33 MiB` raw / `3.02 MiB` gzip**（較 v1 `4.35 MiB` 仍縮減 **23%**）。
-   - 因單講者 755 句從頭訓練音素覆蓋不足（僅涵蓋 753 / ~1,250 國語音節組合），預覽版暫用已驗證咬字準確的 v1 台灣女聲權重 `outputs/luroufan-girl-tw-q2_lm.gguf`（`1.63 MiB`）；後續將改用本機 CV25 台灣多講者（35k–47k 句）從頭預訓練完整純 `chibi-tts` 台灣基底。
+2. **v2.1 正式版架構（純執行期＋台灣原生前端＋已驗證女聲權重）**
+   - 執行期與前端已 100% 切換為純 `chibi-runtime` WASM（`322 KiB`）＋台灣原生 `luroufan-yomi` v2.1（`1.39 MiB`），總下載 **`3.33 MiB` raw / `3.02 MiB` gzip**（較 v1 `4.35 MiB` 縮減 **23%**）。
+   - 因單講者 755 句從頭訓練音素覆蓋不足（僅涵蓋 753 / ~1,250 國語音節組合），聲學權重採用已驗證咬字準確的 v1 台灣女聲 `luroufan-girl-tw-q2_lm.gguf`（`1.63 MiB`）；後續規劃改用 CV25 台灣多講者（35k–47k 句）從頭預訓練完整純 `chibi-tts` 台灣基底。
    - *先前實驗紀錄（單講者 `step_006000` 從頭訓練，`eval_tw_20.txt`）*：PyTorch `f32` `tw_prob=0.8017`、WASM `q4_1` `0.8121`、WASM `q2_lm` `0.7811`（雖口音分數高但未見音節發音不準，故暫不採用於預覽）。
 
 3. **WebAssembly 極致瘦身（較 v1 再縮 33%）**

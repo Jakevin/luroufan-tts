@@ -52,7 +52,7 @@
 
   <section>
     <h2>How it reads</h2>
-    <p>This v2 transition build pairs the pure <code>chibi-runtime</code> WASM engine (322 KiB) and the Taiwan-native Traditional Chinese neural frontend <code>luroufan-yomi</code> v2.1 (6-layer RoPE Transformer, <code>q4_1</code> 1.39 MiB + 31.2 KiB OOV fallback + Taiwan phrase overrides; zero <code>jieba</code>, <code>OpenCC</code>, or <code>lexicon.bin</code>) with the verified v1 2-bit Taiwan female voice weights (<code>luroufan-girl-tw-q2_lm.gguf</code>, 1.63 MiB) for accurate pronunciation coverage.</p>
+    <p>v2.1 pairs the pure <code>chibi-runtime</code> WASM engine (322 KiB) and the Taiwan-native Traditional Chinese neural frontend <code>luroufan-yomi</code> v2.1 (6-layer RoPE Transformer, <code>q4_1</code> 1.39 MiB + 31.2 KiB OOV fallback + Taiwan phrase overrides; zero <code>jieba</code>, <code>OpenCC</code>, or <code>lexicon.bin</code>) with the verified v1 2-bit Taiwan female voice weights (<code>luroufan-girl-tw-q2_lm.gguf</code>, 1.63 MiB) for accurate pronunciation coverage.</p>
     <a class="figure" href="architecture.png"><img src="architecture.png" alt="From text to speech: Taiwan-native frontend, tokens, acoustic model, pitch and waveform" width="1800" height="1180" loading="lazy"></a>
   </section>
 
@@ -65,7 +65,7 @@
 
   <section>
     <h2>Taiwan Mandarin voice model</h2>
-    <p>This preview loads the pure <code>chibi-runtime</code> WASM (322 KiB) + <code>luroufan-yomi</code> v2.1 (1.39 MiB) with the verified v1 2-bit <strong>Luroufan (Female)</strong> acoustic weights (<code>luroufan-girl-tw-q2_lm.gguf</code>, 1.63 MiB). Higher-precision <code>Q2_MIXED</code>, <code>Q4_1</code>, and <code>Q8_0</code> are available on <a href="https://huggingface.co/Jakevin/luroufan-tts">Hugging Face</a>.</p>
+    <p>This demo loads the pure <code>chibi-runtime</code> WASM (322 KiB) + <code>luroufan-yomi</code> v2.1 (1.39 MiB) with the verified v1 2-bit <strong>Luroufan (Female)</strong> acoustic weights (<code>luroufan-girl-tw-q2_lm.gguf</code>, 1.63 MiB). Higher-precision <code>Q2_MIXED</code>, <code>Q4_1</code>, and <code>Q8_0</code> are available on <a href="https://huggingface.co/Jakevin/luroufan-tts">Hugging Face</a>.</p>
     <p>The acoustic checkpoint uses the verified v1 voice fine-tuned on clean single-speaker recordings from <a href="https://huggingface.co/datasets/JacobLinCool/common_voice_25_zh-TW_taiwan_accent">Common Voice 25 zh-TW (Taiwan accent)</a> (CC0-1.0); a full from-scratch multi-speaker Taiwan base is planned next. Details on <a href="https://github.com/Jakevin/luroufan-tts">GitHub</a>.</p>
   </section>
 
