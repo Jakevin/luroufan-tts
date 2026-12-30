@@ -1,0 +1,21 @@
+[package]
+name = "luroufan-yomi"
+description = "Taiwan-native Traditional Chinese neural frontend (luroufan-yomi) with zero jieba/OpenCC/lexicon dependencies"
+version.workspace = true
+edition.workspace = true
+license.workspace = true
+publish = false
+
+[lib]
+name = "luroufan_yomi"
+path = "src/lib.rs"
+
+[[bin]]
+name = "luroufan-yomi"
+path = "src/bin/luroufan_yomi.rs"
+
+[dependencies]
+chibi-core = { path = "../core" }
+miniz_oxide = "0.9"
+serde = { version = "1", features = ["derive"] }
+serde_json = "1"

@@ -1,10 +1,10 @@
-// Runs the frontend, mili-yomi-zh and the voice model away from the page's own thread.
+// Runs the Taiwan-native luroufan-yomi frontend and chibi-tts voice model off the main thread.
 
 // A function with one relaxed SIMD instruction validates only where the browser has relaxed SIMD.
 const relaxed = WebAssembly.validate(new Uint8Array([0, 97, 115, 109, 1, 0, 0, 0, 1, 5, 1, 96, 0, 1, 123, 3, 2, 1, 0, 10, 15, 1, 13, 0,
   65, 1, 253, 15, 65, 2, 253, 15, 253, 128, 2, 11]));
 
-let mili, module, voices;
+let engine, module, voices;
 let current = 0, chosen = ""; // the request being spoken, and the voice file it needs
 const models = new Map(); // by file name: the place of a voice model in the wasm, or the promise of it
 
@@ -57,10 +57,10 @@ async function load() {
   })));
   module = await import(`./${glue}`);
   await module.default({ module_or_path: code });
-  mili = new module.Mili();
-  mili.load_yomi(yomi);
+  engine = new module.LuroufanEngine();
+  engine.load_yomi(yomi);
   models.set(voices[0].file.name, add(voice));
-  postMessage({ type: "ready", voices: voices.map((v) => v.voice), sampleRate: mili.sample_rate(), hop: mili.hop() });
+  postMessage({ type: "ready", voices: voices.map((v) => v.voice), sampleRate: engine.sample_rate(), hop: engine.hop() });
   forgetOldFiles([...wanted, ...voices.map((v) => v.file)].map((file) => file.name)).catch(() => {});
 }
 
@@ -68,8 +68,8 @@ async function load() {
 function add(bytes) {
   const at = module.reserve(bytes.length);
   new Uint8Array(module.wasm_memory().buffer, at, bytes.length).set(bytes);
-  const model = mili.load_voice();
-  mili.speak(["<bos>", "a", "<eos>"], new Uint8Array([0, 1, 0]), model, 0, 1, 0, 0).free(); // so the first press is quick
+  const model = engine.load_voice();
+  engine.speak(["<bos>", "a", "<eos>"], new Uint8Array([0, 1, 0]), model, 0, 1, 0, 0).free(); // so the first press is quick
   return model;
 }
 
@@ -92,11 +92,11 @@ async function speak({ id, text, voice, speed, pitch }) {
   chosen = file.name;
   const place = await model(file);
   if (current !== id) return;
-  const sentences = JSON.parse(mili.read(text));
+  const sentences = JSON.parse(engine.read(text));
   postMessage({ type: "read", id, sentences });
   for (const [index, { symbols, tones }] of sentences.entries()) {
     const start = performance.now();
-    const speech = mili.speak(symbols, Uint8Array.from(tones), place, who, speed, pitch, 0);
+    const speech = engine.speak(symbols, Uint8Array.from(tones), place, who, speed, pitch, 0);
     const audio = speech.audio(), durations = speech.durations();
     speech.free();
     postMessage({ type: "audio", id, index, audio, durations, took: performance.now() - start }, [audio.buffer, durations.buffer]);

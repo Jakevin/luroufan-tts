@@ -1,0 +1,13 @@
+[package]
+name = "chibi-tts"
+description = "Compact 4.5M-parameter source-filter TTS runtime (vendored from simulacra-inc/chibi-tts)"
+version.workspace = true
+edition.workspace = true
+license.workspace = true
+publish = false
+
+[lib]
+crate-type = ["rlib"]
+
+[dependencies]
+chibi-core = { path = "../core" }

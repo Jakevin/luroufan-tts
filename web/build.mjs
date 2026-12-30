@@ -14,7 +14,7 @@ import { fileURLToPath } from "node:url";
 const [yomi, ...models] = process.argv.slice(2);
 if (!models.length) throw new Error("usage: node web/build.mjs <yomi.gguf> <voice.gguf>...");
 const ROOT = fileURLToPath(new URL("..", import.meta.url)).replace(/\/$/, "");
-const WASM = join(ROOT, "web/wasm"), DIST = join(ROOT, "web/dist"), WORK = join(WASM, "target");
+const WASM = join(ROOT, "crates/web"), DIST = join(ROOT, "web/dist"), WORK = join(ROOT, "target");
 const CARGO = process.env.CARGO_HOME ?? join(homedir(), ".cargo");
 
 rmSync(DIST, { recursive: true, force: true });
@@ -58,11 +58,11 @@ for (const [build, features] of Object.entries({ simd: "+simd128", relaxed: "+si
   execFileSync("cargo", ["build", "--locked", "--release", "--target", "wasm32-unknown-unknown", "--target-dir", target], {
     cwd: WASM, stdio: "inherit",
     // Panic messages name source files; without this they would name the builder's home folder.
-    env: { ...process.env, RUSTFLAGS: `-C target-feature=${features} --remap-path-prefix=${CARGO}=/cargo --remap-path-prefix=${ROOT}=/mili-tts` },
+    env: { ...process.env, RUSTFLAGS: `-C target-feature=${features} --remap-path-prefix=${CARGO}=/cargo --remap-path-prefix=${ROOT}=/luroufan-tts` },
   });
   execFileSync("wasm-bindgen", ["--target", "web", "--no-typescript", "--remove-name-section", "--remove-producers-section", "--out-dir", out,
-    join(target, "wasm32-unknown-unknown/release/mili_web.wasm")], { stdio: "inherit" });
-  files[build] = { wasm: add(join(out, "mili_web_bg.wasm"), build, "wasm"), glue: add(join(out, "mili_web.js"), build, "js").name };
+    join(target, "wasm32-unknown-unknown/release/luroufan_web.wasm")], { stdio: "inherit" });
+  files[build] = { wasm: add(join(out, "luroufan_web_bg.wasm"), build, "wasm"), glue: add(join(out, "luroufan_web.js"), build, "js").name };
 }
 
 // A browser keeps the site's own files for ten minutes. With their contents in the address, a new page never meets an old script.

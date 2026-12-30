@@ -3,33 +3,26 @@ requires = ["setuptools>=68"]
 build-backend = "setuptools.build_meta"
 
 [project]
-name = "mili-tts"
-version = "0.1.0"
-description = "Small on-device speech synthesizer with Mandarin module mili_tts_zh: pure-Rust frontend, training pipeline, and layout-2 GGUF export"
+name = "luroufan-tts"
+version = "0.2.0"
+description = "Pure chibi-tts / chibi-runtime Taiwan Mandarin TTS with native Traditional Chinese neural frontend (luroufan-yomi)"
 readme = "README.md"
-license = "Apache-2.0"
+license = { file = "LICENSE" }
 requires-python = ">=3.11"
 dependencies = [
-    "torch>=2.4,<3",
-    "numpy>=1.24,<3",
-    "soundfile>=0.12,<1",
-    "safetensors>=0.4",
-    "librosa>=0.10.2,<1",
-    "torchfcpe>=0.0.4",
-    "scipy>=1.10,<2",
-    "soxr>=0.3",
+    "numpy",
+    "safetensors",
+    "scipy",
+    "soundfile",
+    "torch",
 ]
 
 [project.scripts]
-mili-tts = "mili_tts.mili_tts_zh.cli:main"
-mili-tts-zh = "mili_tts.mili_tts_zh.cli:main"
-
-[dependency-groups]
-dev = ["pytest>=8"]
+luroufan-yomi-train = "luroufan_tts.yomi.train:main"
+luroufan-yomi-export = "luroufan_tts.yomi.export_gguf:main"
+luroufan-acoustic-train = "luroufan_tts.acoustic.train:main"
+luroufan-acoustic-export = "luroufan_tts.acoustic.export_gguf:main"
+luroufan-speak = "luroufan_tts.acoustic.infer:main"
 
 [tool.setuptools.packages.find]
-where = ["src"]
-
-[tool.pytest.ini_options]
-testpaths = ["tests"]
-pythonpath = ["src", "tests"]
+where = ["python"]

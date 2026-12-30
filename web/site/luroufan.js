@@ -69,9 +69,9 @@ async function pruneOldCache(base, keepUrls) {
 function addVoice(engine, bytes) {
   const at = engine.mod.reserve(bytes.length);
   new Uint8Array(engine.mod.wasm_memory().buffer, at, bytes.length).set(bytes);
-  const place = engine.mili.load_voice();
+  const place = engine.core.load_voice();
   // Warm up kernels once so the first real call responds immediately.
-  engine.mili.speak(["<bos>", "a", "<eos>"], new Uint8Array([0, 1, 0]), place, 0, 1, 0, 0).free();
+  engine.core.speak(["<bos>", "a", "<eos>"], new Uint8Array([0, 1, 0]), place, 0, 1, 0, 0).free();
   return place;
 }
 
@@ -102,17 +102,17 @@ async function loadEngine(base, onProgress) {
 
   const mod = await import(glueUrl);
   await mod.default({ module_or_path: code });
-  const mili = new mod.Mili();
-  mili.load_yomi(yomiBytes);
+  const core = new mod.LuroufanEngine();
+  core.load_yomi(yomiBytes);
 
   const engine = {
     base,
     mod,
-    mili,
+    core,
     files,
     models: new Map(),
-    sampleRate: mili.sample_rate(),
-    hop: mili.hop(),
+    sampleRate: core.sample_rate(),
+    hop: core.hop(),
     voices: files.voices.map((v) => v.voice),
   };
   engine.models.set(voiceUrl, Promise.resolve(addVoice(engine, voiceBytes)));
@@ -184,13 +184,13 @@ export async function synthesize(text, { speed = 1, pitch = 0, voice = 0, baseUr
     return { audio: empty, sampleRate: engine.sampleRate, duration: 0, wav: wav([], engine.sampleRate) };
   }
   const { place, who } = await getVoiceModel(engine, voice);
-  const sentences = JSON.parse(engine.mili.read(clean));
+  const sentences = JSON.parse(engine.core.read(clean));
   const pitchRad = (Number(pitch) * Math.LN2) / 12;
   const spd = Number(speed);
   const parts = [];
 
   for (const [i, sentence] of sentences.entries()) {
-    const speech = engine.mili.speak(sentence.symbols, Uint8Array.from(sentence.tones), place, who, spd, pitchRad, 0);
+    const speech = engine.core.speak(sentence.symbols, Uint8Array.from(sentence.tones), place, who, spd, pitchRad, 0);
     const raw = speech.audio();
     speech.free();
     const gap = rest(clean, sentence, sentences[i + 1]) / spd;
@@ -240,7 +240,7 @@ export async function speak(text, { speed = 1, pitch = 0, voice = 0, baseUrl, on
   const { place, who } = await getVoiceModel(engine, voice);
   if (runId !== activeRun) return { duration: 0, sampleRate: engine.sampleRate, stopped: true };
 
-  const sentences = JSON.parse(engine.mili.read(clean));
+  const sentences = JSON.parse(engine.core.read(clean));
   const pitchRad = (Number(pitch) * Math.LN2) / 12;
   const spd = Number(speed);
   let nextStart = 0;
@@ -248,7 +248,7 @@ export async function speak(text, { speed = 1, pitch = 0, voice = 0, baseUrl, on
 
   for (const [i, sentence] of sentences.entries()) {
     if (runId !== activeRun) return { duration: totalSamples / engine.sampleRate, sampleRate: engine.sampleRate, stopped: true };
-    const speech = engine.mili.speak(sentence.symbols, Uint8Array.from(sentence.tones), place, who, spd, pitchRad, 0);
+    const speech = engine.core.speak(sentence.symbols, Uint8Array.from(sentence.tones), place, who, spd, pitchRad, 0);
     const raw = speech.audio();
     speech.free();
     const gap = rest(clean, sentence, sentences[i + 1]) / spd;

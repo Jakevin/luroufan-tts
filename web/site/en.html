@@ -3,9 +3,9 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <title>luroufan-tts: Taiwan Mandarin speech synthesis in the browser</title>
-<meta name="description" content="Type a sentence in Taiwan Mandarin and your browser reads it aloud locally. The 2-bit web female voice is 1.63 MiB (Q2_LM). No server involved.">
+<meta name="description" content="Type a sentence in Taiwan Mandarin and your browser reads it aloud locally. Pure chibi-tts rewrite: 2.91 MiB total download (2.63 MiB gzip). No server involved.">
 <meta property="og:title" content="luroufan-tts: Taiwan Mandarin speech synthesis in the browser">
-<meta property="og:description" content="Type a sentence in Taiwan Mandarin and your browser reads it aloud locally. The 2-bit web female voice is 1.63 MiB (Q2_LM). No server involved.">
+<meta property="og:description" content="Type a sentence in Taiwan Mandarin and your browser reads it aloud locally. Pure chibi-tts rewrite: 2.91 MiB total download (2.63 MiB gzip). No server involved.">
 <meta property="og:image" content="https://luroufan-tts.jakevin.uk/banner.png">
 <meta name="theme-color" content="#1c6b4a">
 <link rel="alternate" hreflang="zh-Hant" href="https://luroufan-tts.jakevin.uk/">
@@ -35,7 +35,7 @@
       </div>
     </form>
     <div id="rice" lang="zh-Hant" aria-live="off"></div>
-    <p class="status"><span id="note" role="status">The first visit downloads about 4.4 MB, which is then cached on this device.</span> <a id="save" download="luroufan-tts.wav" hidden>Save WAV</a></p>
+    <p class="status"><span id="note" role="status">The first visit downloads 2.91 MiB (2.63 MiB gzip), cached locally on this device.</span> <a id="save" download="luroufan-tts.wav" hidden>Save WAV</a></p>
     <div id="samples">
       <button type="button"><span lang="zh-Hant">今天星期五下午2點，我們在台北101見面，手機打0912-345-678。</span><small>Let's meet at Taipei 101 this Friday at 2 PM; call 0912-345-678.</small></button>
       <button type="button"><span lang="zh-Hant">這份報告的研究步驟和品質都很重要，記得先儲存，不要和塑膠垃圾混在一起。</span><small>Research steps and quality matter; save it and keep plastic trash separate.</small></button>
@@ -45,36 +45,36 @@
   </section>
 
   <section class="facts">
-    <div><strong>1.63 MiB</strong><p>2-bit web female voice in Q2_LM Lloyd-Max (4.5M parameters); Q4_1 / Q8_0 also available.</p></div>
-    <div><strong>Taiwan frontend</strong><p>No erhua, restored full Taiwan tones, FixedSpan-locked overrides, and Taiwan TN rules.</p></div>
-    <div><strong>100% client-side</strong><p>Runs locally in WebAssembly at 24 kHz; text never leaves your browser.</p></div>
+    <div><strong>2.91 MiB</strong><p>Total download (2.63 MiB gzip): 319 KiB WASM + 0.97 MiB Taiwan frontend + 1.63 MiB 2-bit voice.</p></div>
+    <div><strong>Taiwan-native frontend</strong><p><code>luroufan-yomi</code> neural G2P (1.49M params), zero jieba, OpenCC, or legacy lexicons.</p></div>
+    <div><strong>100% client-side</strong><p>Pure <code>chibi-tts</code> / <code>chibi-runtime</code> WebAssembly running at 24 kHz locally.</p></div>
   </section>
 
   <section>
     <h2>How it reads</h2>
-    <p>The pure-Rust frontend (<code>zh_frontend</code>) applies Taiwan text normalization (phones without <code>yao1</code>, NTD currency, metric units, Celsius, time), disables erhua, de-neutralizes 1,952 Mainland tone-5 leaks, and locks Taiwan overrides via <code>FixedSpan</code> so <code>mili-yomi-zh</code> never overrides them. The voice model then predicts durations, pitch contours, and 24 kHz audio.</p>
-    <a class="figure" href="architecture.png"><img src="architecture.png" alt="From text to speech: pinyin and tone changes, tokens, the five parts of the voice model, pitch and waveform" width="1800" height="1180" loading="lazy"></a>
+    <p>v2 is a pure <code>chibi-tts</code> / <code>chibi-runtime</code> rewrite. The Taiwan-native Traditional Chinese neural frontend <code>luroufan-yomi</code> (<code>q4_1</code> 0.97 MiB + 31.2 KiB OOV fallback) handles Taiwan text normalization (phone numbers, NTD, metric units, Celsius, time) and directly predicts Taiwan syllables, tones, and prosody breaks without erhua. A from-scratch 4.5M-parameter single-speaker <code>chibi-tts</code> voice (<code>Q2_LM</code> 1.63 MiB) then synthesizes 24 kHz speech.</p>
+    <a class="figure" href="architecture.png"><img src="architecture.png" alt="From text to speech: Taiwan-native frontend, tokens, acoustic model, pitch and waveform" width="1800" height="1180" loading="lazy"></a>
   </section>
 
   <section>
     <h2>Use in any website (one line)</h2>
-    <p>No backend or bundler required. Import directly from Cloudflare Pages CDN with CORS enabled (~4.4 MB cached locally after first call, ~3.6 MB gzipped):</p>
+    <p>No backend or bundler required. Import directly from Cloudflare Pages CDN with CORS enabled (2.91 MiB raw / 2.63 MiB gzipped, cached locally after first call):</p>
     <pre><code>&lt;button onclick="import('https://luroufan-tts.jakevin.uk/luroufan.js').then(m =&gt; m.speak('哈囉！今天星期三，我們一起去吃滷肉飯！'))"&gt;Speak&lt;/button&gt;</code></pre>
     <p>Also exports <code>preload()</code>, <code>synthesize(text, { speed, pitch, onProgress })</code> (returns a WAV Blob), and <code>stop()</code>. See <a href="https://github.com/Jakevin/luroufan-tts">GitHub</a> for details.</p>
   </section>
 
   <section>
     <h2>Taiwan Mandarin voice model</h2>
-    <p>This web demo ships only the 2-bit <strong>Luroufan (Female)</strong> model (<code>luroufan_girl</code>, <code>Q2_LM</code>, 1.63 MiB) for faster loading. Higher-precision <code>Q2_MIXED</code> (2.26 MiB), <code>Q4_1</code> (2.96 MiB), <code>Q8_0</code> (4.82 MiB), and the male voice <strong>Luroufan (Male)</strong> (<code>luroufan</code>) are available on <a href="https://huggingface.co/Jakevin/luroufan-tts">Hugging Face</a>.</p>
-    <p>Voices are fine-tuned from <a href="https://huggingface.co/kevinzhow/mili-tts">kevinzhow/mili-tts</a> on clean single-speaker recordings from <a href="https://huggingface.co/datasets/JacobLinCool/common_voice_25_zh-TW_taiwan_accent">Common Voice 25 zh-TW (Taiwan accent)</a> (CC0-1.0). Training details and benchmarks are on <a href="https://github.com/Jakevin/luroufan-tts">GitHub</a>.</p>
+    <p>This web demo ships only the 2-bit <strong>Luroufan (Female) v2</strong> model (<code>luroufan_girl</code>, <code>Q2_LM</code>, 1.63 MiB) for fast loading. Higher-precision <code>Q2_MIXED</code> (2.26 MiB), <code>Q4_1</code> (2.96 MiB), and <code>Q8_0</code> (4.82 MiB) are available on <a href="https://huggingface.co/Jakevin/luroufan-tts">Hugging Face</a>.</p>
+    <p>Trained from scratch on clean single-speaker recordings from <a href="https://huggingface.co/datasets/JacobLinCool/common_voice_25_zh-TW_taiwan_accent">Common Voice 25 zh-TW (Taiwan accent)</a> (CC0-1.0) with no external pretrained base checkpoint. Training details and benchmarks are on <a href="https://github.com/Jakevin/luroufan-tts">GitHub</a>.</p>
   </section>
 
   <section>
     <h2>License & credits</h2>
-    <p>Adapted from <a href="https://github.com/kevinzhow/mili-tts">kevinzhow/mili-tts</a> under Apache-2.0. Fine-tuning audio is CC0-1.0 from Common Voice 25 zh-TW (Taiwan accent). Open for commercial and non-commercial use.</p>
+    <p>Code and exported models are Apache-2.0. Training audio is CC0-1.0 from Common Voice 25 zh-TW (Taiwan accent). Open for commercial and non-commercial use.</p>
   </section>
 </main>
 
-<footer>Adapted from <a href="https://github.com/kevinzhow/mili-tts">kevinzhow/mili-tts</a>; acoustic architecture and runtime from <a href="https://github.com/simulacra-inc/chibi-tts">chibi-tts</a> and <a href="https://github.com/simulacra-inc/chibi-runtime">chibi-runtime</a> (originally derived from <a href="https://github.com/n4ze3m/tiny-voca">tiny-voca</a> by n4ze3m).</footer>
+<footer>Acoustic architecture and runtime from <a href="https://github.com/simulacra-inc/chibi-tts">chibi-tts</a> and <a href="https://github.com/simulacra-inc/chibi-runtime">chibi-runtime</a> (originally from <a href="https://github.com/n4ze3m/tiny-voca">tiny-voca</a> by n4ze3m; Rust baseline from <a href="https://github.com/kevinzhow/chibi_tts_flutter">chibi_tts_flutter</a>). Mandarin phonetic layout inspired conceptually by <a href="https://github.com/kevinzhow/mili-tts">mili-tts</a>.</footer>
 <script type="module" src="page.js"></script>
 </html>

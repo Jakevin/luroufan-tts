@@ -1,0 +1,26 @@
+[workspace]
+resolver = "3"
+members = [
+    "crates/core",
+    "crates/tts",
+    "crates/yomi",
+    "crates/web",
+]
+
+[workspace.package]
+version = "0.2.0"
+edition = "2024"
+license = "Apache-2.0"
+publish = false
+
+[profile.release]
+opt-level = "s"
+lto = true
+codegen-units = 1
+panic = "abort"
+
+[profile.release.package.chibi-core]
+opt-level = 3
+
+[profile.release.package.chibi-tts]
+opt-level = 3

@@ -53,3 +53,4 @@ mfa_models/
 zh_frontend/data/upstream/
 web/dist/
 web/wasm/target/
+.wrangler/
