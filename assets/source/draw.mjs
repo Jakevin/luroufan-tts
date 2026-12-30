@@ -57,9 +57,9 @@ for (const [name, draw] of Object.entries(pictures)) {
   writeFileSync(page, `<!doctype html><meta charset="utf-8"><style>
     @font-face { font-family: Nunito; src: url("file://${HERE}fonts/Nunito.ttf"); font-weight: 200 1000 }
     body { margin: 0 } svg { display: block }
-    text { font-family: Nunito, "Noto Sans CJK SC", sans-serif }
+    text { font-family: Nunito, "PingFang TC", "Hiragino Sans GB", "Heiti TC", sans-serif }
   </style><svg xmlns="http://www.w3.org/2000/svg" width="${width}" height="${height}" viewBox="0 0 ${width} ${height}">${svg}</svg>`);
-  execFileSync(process.env.CHROMIUM ?? "chromium", ["--headless", "--no-sandbox", "--hide-scrollbars", "--force-device-scale-factor=1",
+  execFileSync(process.env.CHROMIUM ?? "chromium", ["--headless=new", "--no-sandbox", "--hide-scrollbars", "--force-device-scale-factor=1",
     "--allow-file-access-from-files", ...(clear ? ["--default-background-color=00000000"] : []), `--window-size=${width},${height}`,
     "--virtual-time-budget=2000", `--screenshot=${join(OUT, `${name}.png`)}`, `file://${page}`], { stdio: "ignore" });
   console.log(`assets/${name}.png ${width}x${height}`);
