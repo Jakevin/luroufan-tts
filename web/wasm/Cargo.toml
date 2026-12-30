@@ -23,3 +23,6 @@ codegen-units = 1
 panic = "abort"
 
 [workspace]
+
+[patch."https://github.com/kevinzhow/chibi_tts_flutter.git"]
+chibi-core = { path = "../../vendor/chibi-core" }

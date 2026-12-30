@@ -16,7 +16,7 @@ ALIGNMENT = 32
 LAYOUT = 2
 BLOCK = 32
 
-KINDS = {"f32": 0, "f16": 1, "q4": 3, "q8": 8}
+KINDS = {"f32": 0, "f16": 1, "q4": 3, "q8": 8, "q2": 128}
 NAMES = {v: k for k, v in KINDS.items()}
 SCALARS = {
     "u8": (0, "<B"),
@@ -32,10 +32,12 @@ SCALARS = {
     "f64": (12, "<d"),
 }
 STRING, ARRAY = 8, 9
-FILE_TYPES = {"f32": 0, "f16": 1, "q4": 3, "q8": 7}
+FILE_TYPES = {"f32": 0, "f16": 1, "q4": 3, "q8": 7, "q2": 128, "q2_mixed": 128}
 
 Q8_0_BLOCK = np.dtype([("d", "<f2"), ("qs", "i1", BLOCK)])
 Q4_1_BLOCK = np.dtype([("d", "<f2"), ("m", "<f2"), ("qs", "u1", BLOCK // 2)])
+Q2_LM_BLOCK = np.dtype([("d", "<f2"), ("qs", "u1", BLOCK // 4)])
+Q2_LM_CODEBOOK = np.array([-1.5104176, -0.4527800, 0.4527800, 1.5104176], dtype=np.float32)
 
 KEYS = {
     "sample_rate": "u32",
@@ -121,6 +123,31 @@ def q4_1(array):
     return out
 
 
+def q2_lm(array):
+    """Block-32 Gaussian Lloyd-Max 2-bit quantization (10 bytes / 32 weights = 2.5 bpw)."""
+    blocks = np.asarray(array, np.float32).reshape(-1, BLOCK)
+    scale = np.sqrt((blocks ** 2).mean(1)).astype(np.float16).astype(np.float32)[:, None]
+    for _ in range(4):
+        levels = Q2_LM_CODEBOOK[None, None, :] * scale[:, :, None]
+        idx = np.abs(blocks[:, :, None] - levels).argmin(2)
+        c = Q2_LM_CODEBOOK[idx]
+        denom = (c ** 2).sum(1)
+        new_scale = np.where(denom > 0, (blocks * c).sum(1) / np.where(denom > 0, denom, 1.0), 0.0)
+        scale = new_scale.astype(np.float16).astype(np.float32)[:, None]
+    levels = Q2_LM_CODEBOOK[None, None, :] * scale[:, :, None]
+    idx = np.abs(blocks[:, :, None] - levels).argmin(2).astype(np.uint8)
+    packed = (
+        idx[:, 0::4]
+        | (idx[:, 1::4] << 2)
+        | (idx[:, 2::4] << 4)
+        | (idx[:, 3::4] << 6)
+    )
+    out = np.zeros(len(blocks), Q2_LM_BLOCK)
+    out["d"] = scale[:, 0].astype(np.float16)
+    out["qs"] = packed
+    return out
+
+
 def _string(text: str) -> bytes:
     raw = text.encode("utf-8")
     return struct.pack("<Q", len(raw)) + raw
@@ -164,7 +191,8 @@ class Writer:
         else:
             if array.shape[-1] % BLOCK:
                 raise ValueError(f"{name}: last dim {array.shape[-1]} not divisible by {BLOCK}")
-            raw = (q8_0 if kind == "q8" else q4_1)(array).tobytes()
+            quantizer = {"q8": q8_0, "q4": q4_1, "q2": q2_lm}[kind]
+            raw = quantizer(array).tobytes()
         self.tensors[name] = (list(array.shape), kind, raw)
 
     def write(self, path: Path | str):
@@ -232,7 +260,7 @@ def read_gguf(path: Path | str):
     tensors = {}
     for name, shape, kind, offset in infos:
         n = int(np.prod(shape))
-        size = {"f32": 4 * n, "f16": 2 * n, "q8": 34 * n // 32, "q4": 20 * n // 32}[kind]
+        size = {"f32": 4 * n, "f16": 2 * n, "q8": 34 * n // 32, "q4": 20 * n // 32, "q2": 10 * n // 32}[kind]
         tensors[name] = (shape, kind, data[start + offset : start + offset + size])
     return keys, tensors
 
@@ -319,8 +347,13 @@ def convert_checkpoint(
     q_count = 0
     f_count = 0
     for name, arr in tensors.items():
-        kind = weights if quantized(name) else "f32"
-        if kind == weights and weights != "f32":
+        if not quantized(name):
+            kind = "f32"
+        elif weights == "q2_mixed":
+            kind = "q2" if name.startswith(("encoder.", "prosody_stack.")) else "q4"
+        else:
+            kind = weights
+        if kind != "f32":
             q_count += 1
         else:
             f_count += 1
@@ -360,7 +393,7 @@ def main(argv=None):
     parser = argparse.ArgumentParser(prog="mili-tts-zh export-gguf")
     parser.add_argument("checkpoint", type=Path)
     parser.add_argument("out", type=Path)
-    parser.add_argument("--weights", choices=("f32", "f16", "q8", "q4"), default="q8")
+    parser.add_argument("--weights", choices=("f32", "f16", "q8", "q4", "q2", "q2_mixed"), default="q8")
     parser.add_argument("--voice", default=None, help="optional single voice name to slice into standalone GGUF")
     parser.add_argument("--voices", default=None, help="optional comma-separated voice names to slice into bundled GGUF")
     args = parser.parse_args(argv)

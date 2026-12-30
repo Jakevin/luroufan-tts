@@ -54,7 +54,7 @@
 
 ### 1. 網站一行直接使用（免安裝、免後端）
 
-直接透過 Cloudflare Pages 全球 CDN 引入 [`luroufan.js`](https://luroufan-tts.jakevin.uk/luroufan.js)（支援 CORS 與 immutable 快取，零依賴、首次呼叫下載並快取約 `8.1 MiB` 女聲 `Q4_1` 模型於瀏覽器，文字完全不離開裝置；備援鏡像：`https://jakevin.github.io/luroufan-tts/luroufan.js`）：
+直接透過 Cloudflare Pages 全球 CDN 引入 [`luroufan.js`](https://luroufan-tts.jakevin.uk/luroufan.js)（支援 CORS 與 immutable 快取，零依賴、首次呼叫下載並快取約 `6.8 MiB` 2-bit 女聲 `Q2_LM` 模型於瀏覽器，文字完全不離開裝置；備援鏡像：`https://jakevin.github.io/luroufan-tts/luroufan.js`）：
 
 ```html
 <button onclick="import('https://luroufan-tts.jakevin.uk/luroufan.js').then(m => m.speak('哈囉！今天星期三，我們一起去吃滷肉飯！'))">唸出來</button>
@@ -79,7 +79,7 @@
 ```
 
 ### 2. 直接在瀏覽器試用 Demo 頁
-打開 **[https://luroufan-tts.jakevin.uk/](https://luroufan-tts.jakevin.uk/)**（GitHub Pages 鏡像：https://jakevin.github.io/luroufan-tts/ ）— 網頁版僅保留精簡女聲 `luroufan-girl-tw-q4_1.gguf`（`2.96 MiB`）且隱藏漢語拼音顯示，首次下載約 8 MB 後快取於本機，文字完全不離開瀏覽器。更高精度 `Q8_0` 與男聲 `luroufan` 可至 Hugging Face 下載。
+打開 **[https://luroufan-tts.jakevin.uk/](https://luroufan-tts.jakevin.uk/)**（GitHub Pages 鏡像：https://jakevin.github.io/luroufan-tts/ ）— 網頁版僅保留 2-bit 精簡女聲 `luroufan-girl-tw-q2_lm.gguf`（`1.63 MiB`，Gaussian Lloyd-Max 2-bit）且隱藏漢語拼音顯示，首次下載約 `6.8 MiB` 後快取於本機，文字完全不離開瀏覽器。更高精度 `Q2_MIXED`（`2.26 MiB`）、`Q4_1`（`2.96 MiB`）、`Q8_0`（`4.82 MiB`）與男聲 `luroufan` 可至 Hugging Face 下載。
 
 ### 3. 本機建置 WebAssembly Demo
 
@@ -91,10 +91,10 @@ cargo install wasm-bindgen-cli --version 0.2.130 --locked
 # 下載權重（或使用自行訓練的 GGUF）
 huggingface-cli download Jakevin/luroufan-tts --local-dir ./weights
 
-# 打包純靜態網頁至 web/dist/（精簡女聲 Q4_1）
+# 打包純靜態網頁至 web/dist/（2-bit 精簡女聲 Q2_LM）
 node web/build.mjs \
   weights/mili-yomi-zh/mili-yomi-zh-q4_1.gguf \
-  weights/luroufan-tts-zh/luroufan-girl-tw-q4_1.gguf
+  weights/luroufan-tts-zh/luroufan-girl-tw-q2_lm.gguf
 
 # 啟動本機預覽（需透過 HTTP，勿直接開啟 file://）
 python3 -m http.server --directory web/dist 8080
