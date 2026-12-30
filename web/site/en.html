@@ -57,6 +57,13 @@
   </section>
 
   <section>
+    <h2>Use in any website (one line)</h2>
+    <p>No backend or bundler required. Import directly from GitHub Pages with CORS enabled (~8.1 MB cached locally after first call):</p>
+    <pre><code>&lt;button onclick="import('https://jakevin.github.io/luroufan-tts/luroufan.js').then(m =&gt; m.speak('哈囉！今天星期三，我們一起去吃滷肉飯！'))"&gt;Speak&lt;/button&gt;</code></pre>
+    <p>Also exports <code>preload()</code>, <code>synthesize(text, { speed, pitch, onProgress })</code> (returns a WAV Blob), and <code>stop()</code>. See <a href="https://github.com/Jakevin/luroufan-tts">GitHub</a> for details.</p>
+  </section>
+
+  <section>
     <h2>Taiwan Mandarin voice model</h2>
     <p>This web demo ships only the compact <strong>Luroufan (Female)</strong> model (<code>luroufan_girl</code>, <code>Q4_1</code>, 2.96 MiB) for faster loading. Higher-precision <code>Q8_0</code> (4.82 MiB) and the male voice <strong>Luroufan (Male)</strong> (<code>luroufan</code>) are available on <a href="https://huggingface.co/Jakevin/luroufan-tts">Hugging Face</a>.</p>
     <p>Voices are fine-tuned from <a href="https://huggingface.co/kevinzhow/mili-tts">kevinzhow/mili-tts</a> on clean single-speaker recordings from <a href="https://huggingface.co/datasets/JacobLinCool/common_voice_25_zh-TW_taiwan_accent">Common Voice 25 zh-TW (Taiwan accent)</a> (CC0-1.0). Training details and benchmarks are on <a href="https://github.com/Jakevin/luroufan-tts">GitHub</a>.</p>

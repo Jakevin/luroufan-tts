@@ -60,6 +60,13 @@
   </section>
 
   <section>
+    <h2>網站一行直接使用</h2>
+    <p>不必安裝套件或架設後端，在任何網頁加上一行即可用台灣國語女聲本地朗讀（支援 CORS，首次約 8.1 MB 快取於瀏覽器）：</p>
+    <pre><code>&lt;button onclick="import('https://jakevin.github.io/luroufan-tts/luroufan.js').then(m =&gt; m.speak('哈囉！今天星期三，我們一起去吃滷肉飯！'))"&gt;唸出來&lt;/button&gt;</code></pre>
+    <p>也支援 <code>synthesize(text, { speed, pitch, onProgress })</code> 取得 WAV Blob 與 <code>stop()</code>，完整說明見 <a href="https://github.com/Jakevin/luroufan-tts">GitHub</a>。</p>
+  </section>
+
+  <section>
     <h2>台灣國語聲音模型</h2>
     <p>本網頁示範僅載入精簡版<strong>滷肉飯女聲（<code>luroufan_girl</code>，Q4_1，2.96 MiB）</strong>以加快開啟速度；更高精度的 <code>Q8_0</code>（4.82 MiB）以及男聲版本<strong>滷肉飯男聲（<code>luroufan</code>）</strong>皆收錄於 <a href="https://huggingface.co/Jakevin/luroufan-tts">Hugging Face</a>。</p>
     <p>模型基於 <a href="https://huggingface.co/datasets/JacobLinCool/common_voice_25_zh-TW_taiwan_accent">Common Voice 25 zh-TW 台灣口音版</a>（CC0-1.0）的單一高品質講者，自 <a href="https://huggingface.co/kevinzhow/mili-tts">kevinzhow/mili-tts</a> 基底微調而來。詳細訓練流程與評測數據請見 <a href="https://github.com/Jakevin/luroufan-tts">GitHub</a>。</p>

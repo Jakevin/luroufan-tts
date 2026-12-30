@@ -4,6 +4,7 @@
 
 <p align="center">
   <a href="https://jakevin.github.io/luroufan-tts/"><strong>Live Demo (GitHub Pages)</strong></a> ·
+  <a href="#1-網站一行直接使用免安裝免後端"><strong>網站一行直接使用</strong></a> ·
   <a href="https://huggingface.co/Jakevin/luroufan-tts"><strong>Models (Hugging Face)</strong></a> ·
   <a href="LUROUFAN_REPORT.md"><strong>Build Report</strong></a>
 </p>
@@ -51,10 +52,36 @@
 
 ## 快速開始
 
-### 1. 直接在瀏覽器試用（免安裝）
+### 1. 網站一行直接使用（免安裝、免後端）
+
+直接透過 GitHub Pages CDN 引入 [`luroufan.js`](https://jakevin.github.io/luroufan-tts/luroufan.js)（支援 CORS，零依賴、首次呼叫下載並快取約 `8.1 MiB` 女聲 `Q4_1` 模型於瀏覽器，文字完全不離開裝置）：
+
+```html
+<button onclick="import('https://jakevin.github.io/luroufan-tts/luroufan.js').then(m => m.speak('哈囉！今天星期三，我們一起去吃滷肉飯！'))">唸出來</button>
+```
+
+進階用法（調整語速／音高、顯示下載進度、取得 WAV Blob、停止播放）：
+
+```html
+<script type="module">
+  import { preload, speak, synthesize, stop } from "https://jakevin.github.io/luroufan-tts/luroufan.js";
+
+  // 選用：預先下載並快取模型
+  await preload({ onProgress: ({ progress }) => console.log(`${Math.round(progress * 100)}%`) });
+
+  // 直接播放（請在按鈕 click 等使用者互動事件內呼叫，避免瀏覽器阻擋自動播放）
+  await speak("今天星期五下午2點，我們在台北101見面！", { speed: 1.0, pitch: 0 });
+
+  // 僅合成並取得 WAV Blob（可用於下載或 <audio>）
+  const { wav, duration } = await synthesize("記得把垃圾拿去丟掉喔！");
+  // stop(); // 停止播放
+</script>
+```
+
+### 2. 直接在瀏覽器試用 Demo 頁
 打開 **[https://jakevin.github.io/luroufan-tts/](https://jakevin.github.io/luroufan-tts/)** — 網頁版僅保留精簡女聲 `luroufan-girl-tw-q4_1.gguf`（`2.96 MiB`）且隱藏漢語拼音顯示，首次下載約 8 MB 後快取於本機，文字完全不離開瀏覽器。更高精度 `Q8_0` 與男聲 `luroufan` 可至 Hugging Face 下載。
 
-### 2. 本機建置 WebAssembly Demo
+### 3. 本機建置 WebAssembly Demo
 
 ```sh
 # 一次性安裝建置工具
@@ -73,7 +100,7 @@ node web/build.mjs \
 python3 -m http.server --directory web/dist 8080
 ```
 
-### 3. Python CLI 推論
+### 4. Python CLI 推論
 
 ```sh
 # 建置含 neural-yomi 的台灣版 zh-frontend

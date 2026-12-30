@@ -60,6 +60,8 @@ main > section:not(.stage) { padding-block: 44px 0 }
 .facts p { margin: 6px 0 0 }
 h2 { font-size: 27px; font-weight: 800; line-height: 1.35; margin: 0 0 10px }
 section p { max-width: 44em }
+pre { margin: 12px 0; padding: 14px 16px; border: 1px solid var(--line); border-radius: 12px; background: #f5f8f6; overflow-x: auto; font: 500 14px/1.6 ui-monospace, SFMono-Regular, Menlo, Consolas, monospace }
+pre code { white-space: pre }
 .figure img { display: block; width: 100%; height: auto; margin-top: 8px }
 ul { padding-left: 1.3em; margin: 0 }
 .original { margin-top: 22px; padding: 16px 20px; border: 1px solid var(--line); border-radius: 14px; font-size: 16px }
