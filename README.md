@@ -52,7 +52,7 @@
 ## 快速開始
 
 ### 1. 直接在瀏覽器試用（免安裝）
-打開 **[https://jakevin.github.io/luroufan-tts/](https://jakevin.github.io/luroufan-tts/)** — 首次下載約 10 MB 模型後快取於本機，文字完全不離開瀏覽器。
+打開 **[https://jakevin.github.io/luroufan-tts/](https://jakevin.github.io/luroufan-tts/)** — 網頁版僅保留精簡女聲 `luroufan-girl-tw-q4_1.gguf`（`2.96 MiB`）且隱藏漢語拼音顯示，首次下載約 8 MB 後快取於本機，文字完全不離開瀏覽器。更高精度 `Q8_0` 與男聲 `luroufan` 可至 Hugging Face 下載。
 
 ### 2. 本機建置 WebAssembly Demo
 
@@ -64,11 +64,10 @@ cargo install wasm-bindgen-cli --version 0.2.130 --locked
 # 下載權重（或使用自行訓練的 GGUF）
 huggingface-cli download Jakevin/luroufan-tts --local-dir ./weights
 
-# 打包純靜態網頁至 web/dist/
+# 打包純靜態網頁至 web/dist/（精簡女聲 Q4_1）
 node web/build.mjs \
   weights/mili-yomi-zh/mili-yomi-zh-q4_1.gguf \
-  weights/luroufan-tts-zh/luroufan-girl-tw-q8_0.gguf \
-  weights/luroufan-tts-zh/luroufan-tw-q8_0.gguf
+  weights/luroufan-tts-zh/luroufan-girl-tw-q4_1.gguf
 
 # 啟動本機預覽（需透過 HTTP，勿直接開啟 file://）
 python3 -m http.server --directory web/dist 8080

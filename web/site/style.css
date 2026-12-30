@@ -3,7 +3,7 @@
 :root {
   color-scheme: light;
   --field: #1c6b4a; --deep: #124b34; --grain: #fffdf4; --ink: #17231d; --soft: #55645c; --husk: #f0c062; --line: #dfe6e2;
-  --words: Nunito, "PingFang SC", "Hiragino Sans GB", "Noto Sans CJK SC", "Microsoft YaHei", sans-serif;
+  --words: Nunito, "PingFang TC", "Noto Sans TC", "Microsoft JhengHei", "PingFang SC", "Hiragino Sans GB", sans-serif;
 }
 * { box-sizing: border-box }
 body { margin: 0; background: #fff; color: var(--ink); font: 500 17px/1.75 var(--words) }
@@ -39,13 +39,12 @@ output { min-width: 4.2em; font-variant-numeric: tabular-nums }
 
 #rice { min-height: 148px; margin-top: 26px }
 #rice p { display: flex; flex-wrap: wrap; gap: 10px 9px; margin: 0 0 14px }
-.cell { display: grid; justify-items: center; grid-template-rows: 22px 70px auto }
-.cell i { font: 600 15px/22px system-ui, "PingFang SC", "Noto Sans", sans-serif; color: #cfe3d8 }
+.cell { display: grid; justify-items: center; grid-template-rows: 70px auto }
 .cell b { display: flex; align-items: center; gap: 2px; min-width: 24px; justify-content: center }
 .cell > span { font-size: 25px; font-weight: 700; line-height: 1.4 }
 .cell s { width: 6px; border-radius: 50%; background: #5c9a7f; transition: background .12s }
 .cell s.said { background: var(--grain) }
-.now i, .now > span { color: var(--husk) }
+.now > span { color: var(--husk) }
 .now s.said { background: var(--husk) }
 .status { margin: 0; min-height: 30px }
 #save { margin-left: 12px; font-weight: 800 }

@@ -3,9 +3,9 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <title>luroufan-tts: Taiwan Mandarin speech synthesis in the browser</title>
-<meta name="description" content="Type a sentence in Taiwan Mandarin and your browser reads it aloud locally. Each voice model is 4.82 MiB (Q8_0). No server involved.">
+<meta name="description" content="Type a sentence in Taiwan Mandarin and your browser reads it aloud locally. The compact web female voice is 2.96 MiB (Q4_1). No server involved.">
 <meta property="og:title" content="luroufan-tts: Taiwan Mandarin speech synthesis in the browser">
-<meta property="og:description" content="Type a sentence in Taiwan Mandarin and your browser reads it aloud locally. Each voice model is 4.82 MiB (Q8_0). No server involved.">
+<meta property="og:description" content="Type a sentence in Taiwan Mandarin and your browser reads it aloud locally. The compact web female voice is 2.96 MiB (Q4_1). No server involved.">
 <meta property="og:image" content="https://jakevin.github.io/luroufan-tts/banner.png">
 <meta name="theme-color" content="#1c6b4a">
 <link rel="alternate" hreflang="zh-Hant" href="https://jakevin.github.io/luroufan-tts/">
@@ -35,7 +35,7 @@
       </div>
     </form>
     <div id="rice" lang="zh-Hant" aria-live="off"></div>
-    <p class="status"><span id="note" role="status">The first visit downloads about 10 MB, which is then cached on this device.</span> <a id="save" download="luroufan-tts.wav" hidden>Save WAV</a></p>
+    <p class="status"><span id="note" role="status">The first visit downloads about 8 MB, which is then cached on this device.</span> <a id="save" download="luroufan-tts.wav" hidden>Save WAV</a></p>
     <div id="samples">
       <button type="button"><span lang="zh-Hant">今天星期五下午2點，我們在台北101見面，手機打0912-345-678。</span><small>Let's meet at Taipei 101 this Friday at 2 PM; call 0912-345-678.</small></button>
       <button type="button"><span lang="zh-Hant">這份報告的研究步驟和品質都很重要，記得先儲存，不要和塑膠垃圾混在一起。</span><small>Research steps and quality matter; save it and keep plastic trash separate.</small></button>
@@ -45,7 +45,7 @@
   </section>
 
   <section class="facts">
-    <div><strong>4.82 MiB</strong><p>One voice model in Q8_0 (4.5M parameters), with a 2.96 MiB Q4_1 option.</p></div>
+    <div><strong>2.96 MiB</strong><p>Compact web female voice in Q4_1 (4.5M parameters); Q8_0 (4.82 MiB) is also available.</p></div>
     <div><strong>Taiwan frontend</strong><p>No erhua, restored full Taiwan tones, FixedSpan-locked overrides, and Taiwan TN rules.</p></div>
     <div><strong>100% client-side</strong><p>Runs locally in WebAssembly at 24 kHz; text never leaves your browser.</p></div>
   </section>
@@ -57,9 +57,9 @@
   </section>
 
   <section>
-    <h2>Two Taiwan Mandarin voices</h2>
-    <p><strong>Luroufan (Female)</strong> (<code>luroufan_girl</code>) and <strong>Luroufan (Male)</strong> (<code>luroufan</code>) are fine-tuned from <a href="https://huggingface.co/kevinzhow/mili-tts">kevinzhow/mili-tts</a> on clean single-speaker recordings from <a href="https://huggingface.co/datasets/JacobLinCool/common_voice_25_zh-TW_taiwan_accent">Common Voice 25 zh-TW (Taiwan accent)</a> (CC0-1.0).</p>
-    <p>Only the default female voice is downloaded on first load; the male voice is fetched on demand when selected. Training details, benchmarks, and source code are available on <a href="https://github.com/Jakevin/luroufan-tts">GitHub</a> and <a href="https://huggingface.co/Jakevin/luroufan-tts">Hugging Face</a>.</p>
+    <h2>Taiwan Mandarin voice model</h2>
+    <p>This web demo ships only the compact <strong>Luroufan (Female)</strong> model (<code>luroufan_girl</code>, <code>Q4_1</code>, 2.96 MiB) for faster loading. Higher-precision <code>Q8_0</code> (4.82 MiB) and the male voice <strong>Luroufan (Male)</strong> (<code>luroufan</code>) are available on <a href="https://huggingface.co/Jakevin/luroufan-tts">Hugging Face</a>.</p>
+    <p>Voices are fine-tuned from <a href="https://huggingface.co/kevinzhow/mili-tts">kevinzhow/mili-tts</a> on clean single-speaker recordings from <a href="https://huggingface.co/datasets/JacobLinCool/common_voice_25_zh-TW_taiwan_accent">Common Voice 25 zh-TW (Taiwan accent)</a> (CC0-1.0). Training details and benchmarks are on <a href="https://github.com/Jakevin/luroufan-tts">GitHub</a>.</p>
   </section>
 
   <section>

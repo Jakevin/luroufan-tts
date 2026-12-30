@@ -3,9 +3,9 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <title>luroufan-tts：台灣國語端側語音合成</title>
-<meta name="description" content="輸入一句台灣中文，瀏覽器直接在本地唸出來。每個聲音模型僅 4.82 MiB（Q8_0），文字不會離開你的裝置。">
+<meta name="description" content="輸入一句台灣中文，瀏覽器直接在本地唸出來。網頁版單一女聲模型僅 2.96 MiB（Q4_1），文字不會離開你的裝置。">
 <meta property="og:title" content="luroufan-tts：台灣國語端側語音合成">
-<meta property="og:description" content="輸入一句台灣中文，瀏覽器直接在本地唸出來。每個聲音模型僅 4.82 MiB（Q8_0），文字不會離開你的裝置。">
+<meta property="og:description" content="輸入一句台灣中文，瀏覽器直接在本地唸出來。網頁版單一女聲模型僅 2.96 MiB（Q4_1），文字不會離開你的裝置。">
 <meta property="og:image" content="https://jakevin.github.io/luroufan-tts/banner.png">
 <meta name="theme-color" content="#1c6b4a">
 <link rel="alternate" hreflang="zh-Hant" href="https://jakevin.github.io/luroufan-tts/">
@@ -38,7 +38,7 @@
       </div>
     </form>
     <div id="rice" aria-live="off"></div>
-    <p class="status"><span id="note" role="status">第一次開啟需下載約 10 MB 模型，之後會快取在這台裝置上。</span> <a id="save" download="luroufan-tts.wav" hidden>下載 WAV</a></p>
+    <p class="status"><span id="note" role="status">第一次開啟需下載約 8 MB 模型，之後會快取在這台裝置上。</span> <a id="save" download="luroufan-tts.wav" hidden>下載 WAV</a></p>
     <div id="samples">
       <button type="button">今天星期五下午2點，我們在台北101見面，手機打0912-345-678。</button>
       <button type="button">這份報告的研究步驟和品質都很重要，記得先儲存，不要和塑膠垃圾混在一起。</button>
@@ -48,7 +48,7 @@
   </section>
 
   <section class="facts">
-    <div><strong>4.82 MiB</strong><p>單一聲音模型大小（Q8_0，450 萬參數），另有 Q4_1 精簡版（2.96 MiB）。</p></div>
+    <div><strong>2.96 MiB</strong><p>網頁版女聲模型大小（Q4_1，450 萬參數），另有 Q8_0（4.82 MiB）可供本機使用。</p></div>
     <div><strong>台灣前端</strong><p>停用兒化音、還原完整聲調，並以 FixedSpan 鎖定台灣讀音與電話／貨幣／單位規則。</p></div>
     <div><strong>純前端運行</strong><p>透過 WebAssembly 在瀏覽器內離線合成 24 kHz 語音，文字不離開裝置。</p></div>
   </section>
@@ -60,9 +60,9 @@
   </section>
 
   <section>
-    <h2>兩個台灣國語聲音</h2>
-    <p><strong>滷肉飯女聲（<code>luroufan_girl</code>）</strong>與<strong>滷肉飯男聲（<code>luroufan</code>）</strong>分別基於 <a href="https://huggingface.co/datasets/JacobLinCool/common_voice_25_zh-TW_taiwan_accent">Common Voice 25 zh-TW 台灣口音版</a>（CC0-1.0）的單一高品質講者，自 <a href="https://huggingface.co/kevinzhow/mili-tts">kevinzhow/mili-tts</a> 基底模型微調而來。</p>
-    <p>預設僅載入女聲模型，切換至男聲時才會按需下載。詳細訓練流程、客觀評測數據與重現步驟請見 <a href="https://github.com/Jakevin/luroufan-tts">GitHub</a> 與 <a href="https://huggingface.co/Jakevin/luroufan-tts">Hugging Face</a>。</p>
+    <h2>台灣國語聲音模型</h2>
+    <p>本網頁示範僅載入精簡版<strong>滷肉飯女聲（<code>luroufan_girl</code>，Q4_1，2.96 MiB）</strong>以加快開啟速度；更高精度的 <code>Q8_0</code>（4.82 MiB）以及男聲版本<strong>滷肉飯男聲（<code>luroufan</code>）</strong>皆收錄於 <a href="https://huggingface.co/Jakevin/luroufan-tts">Hugging Face</a>。</p>
+    <p>模型基於 <a href="https://huggingface.co/datasets/JacobLinCool/common_voice_25_zh-TW_taiwan_accent">Common Voice 25 zh-TW 台灣口音版</a>（CC0-1.0）的單一高品質講者，自 <a href="https://huggingface.co/kevinzhow/mili-tts">kevinzhow/mili-tts</a> 基底微調而來。詳細訓練流程與評測數據請見 <a href="https://github.com/Jakevin/luroufan-tts">GitHub</a>。</p>
   </section>
 
   <section>

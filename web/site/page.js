@@ -109,11 +109,10 @@ function show(sentence) {
   const parts = cells(run.text, sentence).map((cell) => {
     const box = document.createElement("span");
     box.className = cell.pinyin.length ? "cell" : "cell mark";
-    const [pinyin, grains, text] = ["i", "b", "span"].map((tag) => document.createElement(tag));
-    pinyin.textContent = cell.pinyin.join(" ");
+    const [grains, text] = ["b", "span"].map((tag) => document.createElement(tag));
     text.textContent = cell.text;
     grains.ariaHidden = "true";
-    box.append(pinyin, grains, text);
+    box.append(grains, text);
     line.append(box);
     return { ...cell, box, grains };
   });

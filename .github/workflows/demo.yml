@@ -42,16 +42,15 @@ jobs:
       - name: Download the weights
         working-directory: ${{ runner.temp }}
         run: |
-          for file in luroufan-tts-zh/luroufan-girl-tw-q8_0.gguf luroufan-tts-zh/luroufan-tw-q8_0.gguf mili-yomi-zh/mili-yomi-zh-q4_1.gguf; do
+          for file in luroufan-tts-zh/luroufan-girl-tw-q4_1.gguf mili-yomi-zh/mili-yomi-zh-q4_1.gguf; do
             curl -fsSLO --retry 3 "https://huggingface.co/Jakevin/luroufan-tts/resolve/$WEIGHTS/$file"
           done
           sha256sum --check <<'SUMS'
-          e4dde5e4b33a595b75b38016da686348e74ec5a3452a742a43dfdbb8ef4ba27f  luroufan-girl-tw-q8_0.gguf
-          34b3da2317c9939570701d8864f129f982aa49f3e6cb1f8c462e606240ce9908  luroufan-tw-q8_0.gguf
+          8a08f5ff61b254eb6b54339ce8ac4016cf39d7ddf05f77d9dcd84c3287518177  luroufan-girl-tw-q4_1.gguf
           7dc78a5d8e5f6b6b7859f724ca53c3cd6666f760fd0d9bf8d4330fc971e34476  mili-yomi-zh-q4_1.gguf
           SUMS
       - name: Build the page
-        run: node web/build.mjs "$RUNNER_TEMP/mili-yomi-zh-q4_1.gguf" "$RUNNER_TEMP/luroufan-girl-tw-q8_0.gguf" "$RUNNER_TEMP/luroufan-tw-q8_0.gguf"
+        run: node web/build.mjs "$RUNNER_TEMP/mili-yomi-zh-q4_1.gguf" "$RUNNER_TEMP/luroufan-girl-tw-q4_1.gguf"
       - uses: actions/upload-pages-artifact@v3
         with:
           path: web/dist
