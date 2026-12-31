@@ -2,10 +2,10 @@
 <html lang="en">
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
-<title>luroufan-tts v4: Bilingual Taiwan Mandarin & English TTS in the browser</title>
-<meta name="description" content="Type Taiwan Mandarin, English, or code-switched text and your browser reads it aloud locally. Shared Q2_QAT bilingual trunk + ~96 KiB FiLM female/male voice adapters.">
-<meta property="og:title" content="luroufan-tts v4: Bilingual Taiwan Mandarin & English TTS in the browser">
-<meta property="og:description" content="Type Taiwan Mandarin, English, or code-switched text and your browser reads it aloud locally. Shared Q2_QAT bilingual trunk + ~96 KiB FiLM female/male voice adapters.">
+<title>luroufan-tts v4.1: Bilingual Taiwan Mandarin & English TTS in the browser</title>
+<meta name="description" content="Type Taiwan Mandarin, English, or code-switched text and your browser reads it aloud locally. Full Q4_1 decoupled dual-voice bilingual model (Female + Male built-in, 0 KiB instant switch).">
+<meta property="og:title" content="luroufan-tts v4.1: Bilingual Taiwan Mandarin & English TTS in the browser">
+<meta property="og:description" content="Type Taiwan Mandarin, English, or code-switched text and your browser reads it aloud locally. Full Q4_1 decoupled dual-voice bilingual model (Female + Male built-in, 0 KiB instant switch).">
 <meta property="og:image" content="https://luroufan-tts.jakevin.uk/banner.png">
 <meta name="theme-color" content="#1c6b4a">
 <link rel="alternate" hreflang="zh-Hant" href="https://luroufan-tts.jakevin.uk/">
@@ -24,7 +24,7 @@
 <main>
   <section class="stage">
     <h1>Bilingual Taiwan Mandarin &amp; English TTS in your browser</h1>
-    <p class="lead">Synthesize Taiwan Mandarin, English, or code-switched text locally via WebAssembly. Switching voices downloads only ~96 KiB.</p>
+    <p class="lead">Synthesize Taiwan Mandarin, English, or code-switched text locally via WebAssembly. Female and Male voices are built into one model for instant 0 KiB switching.</p>
     <form id="speak">
       <label class="hidden" for="text">Text to read</label>
       <textarea id="text" lang="zh-Hant" rows="2" maxlength="400" spellcheck="false">今天下午兩點有 AI meeting，記得開 Wi-Fi 測試 live demo！</textarea>
@@ -36,25 +36,25 @@
       </div>
     </form>
     <div id="rice" lang="zh-Hant" aria-live="off"></div>
-    <p class="status"><span id="note" role="status">The first visit downloads 4.34 MiB (3.86 MiB gzip), cached locally on this device.</span> <a id="save" download="luroufan-tts.wav" hidden>Save WAV</a></p>
+    <p class="status"><span id="note" role="status">The first visit downloads 5.50 MiB (5.02 MiB gzip), cached locally on this device.</span> <a id="save" download="luroufan-tts.wav" hidden>Save WAV</a></p>
     <div id="samples">
       <button type="button"><span lang="zh-Hant">今天下午兩點有 AI meeting，記得開 Wi-Fi 測試 live demo！</span><small>We have an AI meeting at 2 PM today; turn on Wi-Fi to test the live demo!</small></button>
       <button type="button"><span lang="zh-Hant">哈囉！今天星期三，我們一起去台北西門町逛街吃滷肉飯，記得把垃圾拿去丟掉喔！</span><small>Hi! It's Wednesday—let's get braised pork rice in Ximending and take out the trash.</small></button>
-      <button type="button"><span>Good morning, welcome to the live demo of our browser speech synthesizer.</span><small>Pure English utterance synthesized via CMUdict + bilingual Q2_QAT trunk.</small></button>
+      <button type="button"><span>Good morning, welcome to the live demo of our browser speech synthesizer.</span><small>Pure English utterance synthesized via CMUdict + bilingual Q4_1 model.</small></button>
       <button type="button"><span lang="zh-Hant">麻煩幫我把這份 PDF report 寄到我的 Gmail，謝謝！</span><small>Please email this PDF report to my Gmail, thanks!</small></button>
     </div>
   </section>
 
   <section class="facts">
-    <div><strong>4.34 MiB</strong><p>First load (3.86 MiB gzip): 1.22 MiB WASM + 1.39 MiB Taiwan frontend + 1.63 MiB bilingual trunk + 96.3 KiB FiLM voice.</p></div>
-    <div><strong>~96 KiB voice swap</strong><p>Shared frozen bilingual trunk with compact <code>.film.gguf</code> adapters for Female and Male Taiwan voices.</p></div>
-    <div><strong>Offline bilingual</strong><p>Pure Rust <code>luroufan-yomi</code> + <code>en_frontend</code> (CMUdict) inside <code>chibi-runtime</code> WebAssembly.</p></div>
+    <div><strong>5.50 MiB</strong><p>First load (5.02 MiB gzip): 1.22 MiB WASM + 1.39 MiB Taiwan frontend + 2.89 MiB dual-voice <code>Q4_1</code> model.</p></div>
+    <div><strong>0 KiB voice swap</strong><p>Decoupled bilingual encoders and Taiwan timbres for instant Female/Male switching (<code>.film.gguf</code> API retained for extras).</p></div>
+    <div><strong>~95× real time</strong><p>Pure Rust <code>luroufan-yomi</code> + <code>en_frontend</code> (CMUdict) inside <code>chibi-runtime</code> WebAssembly.</p></div>
   </section>
 
   <section>
-    <h2>How it works (v4 Preview)</h2>
-    <p>v4 pairs our Taiwan-native Traditional Chinese neural frontend (<code>luroufan-yomi</code> v2.1) with a pure-Rust English frontend (<code>en_frontend</code> with compressed CMUdict and homograph disambiguation), emitting the 111-symbol <code>zh-en-l1-1</code> stream. A shared 100-speaker bilingual trunk (50 CV25 Taiwan + 50 LibriTTS-R English speakers, compressed via <code>Q2_QAT</code>) powers ~96 KiB <code>.film.gguf</code> voice adapters for <strong>Luroufan (Female)</strong> and <strong>Luroufan (Male)</strong>.</p>
-    <a class="figure" href="architecture.png"><img src="architecture.png" alt="From text to speech: bilingual frontend, tokens, shared trunk, and FiLM adapters" width="1800" height="1180" loading="lazy"></a>
+    <h2>How it works (v4.1 Preview)</h2>
+    <p>v4.1 pairs our Taiwan-native Traditional Chinese neural frontend (<code>luroufan-yomi</code> v2.1) with a pure-Rust English frontend (<code>en_frontend</code> with compressed CMUdict and homograph disambiguation), emitting the 111-symbol <code>zh-en-l1-1</code> stream. The 100-speaker bilingual model (50 CV25 Taiwan + 50 LibriTTS-R English speakers) runs at full <strong><code>Q4_1</code></strong> precision with lossless <code>q8/f16</code> reclamation and <code>-2.16 dB</code> clean headroom, eliminating 2-bit buzz while baking decoupled <strong>Luroufan (Female)</strong> and <strong>Luroufan (Male)</strong> voices into one file; the <code>.film.gguf</code> adapter API remains available in the runtime for additional custom voices.</p>
+    <a class="figure" href="architecture.png"><img src="architecture.png" alt="From text to speech: bilingual frontend, tokens, bilingual acoustic model, and waveform" width="1800" height="1180" loading="lazy"></a>
   </section>
 
   <section>

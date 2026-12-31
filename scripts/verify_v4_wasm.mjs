@@ -1,5 +1,6 @@
 #!/usr/bin/env node
-// End-to-end Node.js V8 WASM test for luroufan-tts v4 bilingual trunk + twin .film.gguf voices.
+// End-to-end Node.js V8 WASM test for luroufan-tts v4/v4.1.
+// Supports BOTH FiLM mode (`files.trunk` + `voices[i].film`) and single-file multi-voice mode (`files.voices`).
 import { mkdirSync, readFileSync, writeFileSync } from "node:fs";
 import { gzipSync } from "node:zlib";
 import { join } from "node:path";
@@ -10,6 +11,7 @@ const OUT = join(process.cwd(), "outputs/v4/wasm_audit");
 mkdirSync(OUT, { recursive: true });
 
 const files = JSON.parse(readFileSync(join(DIST, "files.json"), "utf8"));
+const isFilmMode = Boolean(files.trunk);
 
 const TEST_ITEMS = [
   { id: "zh_0", lang: "zh", text: "哈囉！今天星期三，我們一起去台北西門町逛街吃滷肉飯，記得把垃圾拿去丟掉喔！" },
@@ -47,20 +49,35 @@ const sizeRow = (rel) => {
 };
 
 const sizeReport = {
+  mode: isFilmMode ? "film" : "multi_voice_single_file",
   yomi: sizeRow(files.yomi.name),
-  trunk: sizeRow(files.trunk.name),
   relaxed_wasm: sizeRow(files.relaxed.wasm.name),
   simd_wasm: sizeRow(files.simd.wasm.name),
-  voices: files.voices.map((v) => ({ voice: v.voice, ...sizeRow(v.file.name) })),
 };
-sizeReport.first_load_relaxed = {
-  raw: sizeReport.yomi.raw + sizeReport.trunk.raw + sizeReport.relaxed_wasm.raw + sizeReport.voices[0].raw,
-  gzip: sizeReport.yomi.gzip + sizeReport.trunk.gzip + sizeReport.relaxed_wasm.gzip + sizeReport.voices[0].gzip,
-};
-sizeReport.first_load_simd = {
-  raw: sizeReport.yomi.raw + sizeReport.trunk.raw + sizeReport.simd_wasm.raw + sizeReport.voices[0].raw,
-  gzip: sizeReport.yomi.gzip + sizeReport.trunk.gzip + sizeReport.simd_wasm.gzip + sizeReport.voices[0].gzip,
-};
+if (isFilmMode) {
+  sizeReport.trunk = sizeRow(files.trunk.name);
+  sizeReport.voices = files.voices.map((v) => ({ voice: v.voice, who: v.who, ...sizeRow(v.file.name) }));
+  sizeReport.first_load_relaxed = {
+    raw: sizeReport.yomi.raw + sizeReport.trunk.raw + sizeReport.relaxed_wasm.raw + sizeReport.voices[0].raw,
+    gzip: sizeReport.yomi.gzip + sizeReport.trunk.gzip + sizeReport.relaxed_wasm.gzip + sizeReport.voices[0].gzip,
+  };
+  sizeReport.first_load_simd = {
+    raw: sizeReport.yomi.raw + sizeReport.trunk.raw + sizeReport.simd_wasm.raw + sizeReport.voices[0].raw,
+    gzip: sizeReport.yomi.gzip + sizeReport.trunk.gzip + sizeReport.simd_wasm.gzip + sizeReport.voices[0].gzip,
+  };
+} else {
+  const uniqueVoiceFiles = [...new Set(files.voices.map((v) => v.file.name))];
+  sizeReport.model = sizeRow(uniqueVoiceFiles[0]);
+  sizeReport.voices = files.voices.map((v) => ({ voice: v.voice, who: v.who, file: v.file.name }));
+  sizeReport.first_load_relaxed = {
+    raw: sizeReport.yomi.raw + sizeReport.model.raw + sizeReport.relaxed_wasm.raw,
+    gzip: sizeReport.yomi.gzip + sizeReport.model.gzip + sizeReport.relaxed_wasm.gzip,
+  };
+  sizeReport.first_load_simd = {
+    raw: sizeReport.yomi.raw + sizeReport.model.raw + sizeReport.simd_wasm.raw,
+    gzip: sizeReport.yomi.gzip + sizeReport.model.gzip + sizeReport.simd_wasm.gzip,
+  };
+}
 
 const results = { sizes: sizeReport, builds: {} };
 
@@ -71,18 +88,31 @@ for (const variant of ["relaxed", "simd"]) {
   await mod.default({ module_or_path: wasmBytes });
   const engine = new mod.LuroufanEngine();
   engine.load_yomi(readFileSync(join(DIST, files.yomi.name)));
-  const trunkBytes = readFileSync(join(DIST, files.trunk.name));
-  const at = mod.reserve(trunkBytes.length);
-  new Uint8Array(mod.wasm_memory().buffer, at, trunkBytes.length).set(trunkBytes);
-  const trunkIdx = engine.load_voice();
+
+  const loadedModels = new Map();
+  const loadModelFile = (rel) => {
+    if (!loadedModels.has(rel)) {
+      const modelBytes = readFileSync(join(DIST, rel));
+      const at = mod.reserve(modelBytes.length);
+      new Uint8Array(mod.wasm_memory().buffer, at, modelBytes.length).set(modelBytes);
+      loadedModels.set(rel, engine.load_voice());
+    }
+    return loadedModels.get(rel);
+  };
+
+  const trunkIdx = isFilmMode ? loadModelFile(files.trunk.name) : null;
   const sr = engine.sample_rate();
 
   const variantOut = {};
   for (const v of files.voices) {
-    const fBytes = readFileSync(join(DIST, v.file.name));
-    const fIdx = engine.load_film(fBytes);
+    const modelIdx = isFilmMode ? trunkIdx : loadModelFile(v.file.name);
+    const fIdx = isFilmMode ? engine.load_film(readFileSync(join(DIST, v.file.name))) : null;
     // warm up
-    engine.speak_with_film(["<bos>", "a", "<eos>"], new Uint8Array([0, 1, 0]), trunkIdx, fIdx, 1, 0, 0).free();
+    if (isFilmMode) {
+      engine.speak_with_film(["<bos>", "a", "<eos>"], new Uint8Array([0, 1, 0]), modelIdx, fIdx, 1, 0, 0).free();
+    } else {
+      engine.speak(["<bos>", "a", "<eos>"], new Uint8Array([0, 1, 0]), modelIdx, v.who, 1, 0, 0).free();
+    }
 
     let totSamples = 0, totMs = 0, maxPeak = 0, clips = 0;
     const vdir = join(OUT, `${variant}_${v.voice}`);
@@ -93,7 +123,9 @@ for (const variant of ["relaxed", "simd"]) {
       for (const s of sents) {
         const t0 = performance.now();
         const effSpeed = Math.max(0.25, Math.min(4.0, s.default_speed ?? 1.0));
-        const sp = engine.speak_with_film(s.symbols, Uint8Array.from(s.tones), trunkIdx, fIdx, effSpeed, 0, 42);
+        const sp = isFilmMode
+          ? engine.speak_with_film(s.symbols, Uint8Array.from(s.tones), modelIdx, fIdx, effSpeed, 0, 42)
+          : engine.speak(s.symbols, Uint8Array.from(s.tones), modelIdx, v.who, effSpeed, 0, 42);
         const audio = sp.audio();
         sp.free();
         totMs += performance.now() - t0;

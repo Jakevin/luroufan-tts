@@ -2,10 +2,10 @@
 <html lang="zh-Hant">
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
-<title>luroufan-tts v4：台灣國語・英語雙語端側語音合成</title>
-<meta name="description" content="輸入台灣中文、英文或中英夾雜句子，瀏覽器直接在本地唸出來。雙語共享骨架（Q2_QAT）＋ 96 KiB FiLM 男／女聲即時切換，文字不會離開你的裝置。">
-<meta property="og:title" content="luroufan-tts v4：台灣國語・英語雙語端側語音合成">
-<meta property="og:description" content="輸入台灣中文、英文或中英夾雜句子，瀏覽器直接在本地唸出來。雙語共享骨架（Q2_QAT）＋ 96 KiB FiLM 男／女聲即時切換，文字不會離開你的裝置。">
+<title>luroufan-tts v4.1：台灣國語・英語雙語端側語音合成</title>
+<meta name="description" content="輸入台灣中文、英文或中英夾雜句子，瀏覽器直接在本地唸出來。雙語完整 Q4_1 雙聲部模型（內建女聲／男聲 0 KiB 即時切換），文字不會離開你的裝置。">
+<meta property="og:title" content="luroufan-tts v4.1：台灣國語・英語雙語端側語音合成">
+<meta property="og:description" content="輸入台灣中文、英文或中英夾雜句子，瀏覽器直接在本地唸出來。雙語完整 Q4_1 雙聲部模型（內建女聲／男聲 0 KiB 即時切換），文字不會離開你的裝置。">
 <meta property="og:image" content="https://luroufan-tts.jakevin.uk/banner.png">
 <meta name="theme-color" content="#1c6b4a">
 <link rel="alternate" hreflang="zh-Hant" href="https://luroufan-tts.jakevin.uk/">
@@ -27,7 +27,7 @@
 <main>
   <section class="stage">
     <h1>台灣國語・英語雙語端側語音合成</h1>
-    <p class="lead">輸入台灣中文、英文或中英夾雜，瀏覽器直接在你的裝置上本地合成，切換男／女聲只需下載 96 KiB。</p>
+    <p class="lead">輸入台灣中文、英文或中英夾雜，瀏覽器直接在你的裝置上本地合成，內建滷肉飯女聲與男聲 0 KiB 即時切換。</p>
     <form id="speak">
       <label class="hidden" for="text">要朗讀的文字</label>
       <textarea id="text" rows="2" maxlength="400" spellcheck="false">今天下午兩點有 AI meeting，記得開 Wi-Fi 測試 live demo！</textarea>
@@ -39,7 +39,7 @@
       </div>
     </form>
     <div id="rice" aria-live="off"></div>
-    <p class="status"><span id="note" role="status">第一次開啟需下載雙語模型（4.34 MiB，gzip 3.86 MiB），之後會快取在這台裝置上。</span> <a id="save" download="luroufan-tts.wav" hidden>下載 WAV</a></p>
+    <p class="status"><span id="note" role="status">第一次開啟需下載雙語模型（5.50 MiB，gzip 5.02 MiB），之後會快取在這台裝置上。</span> <a id="save" download="luroufan-tts.wav" hidden>下載 WAV</a></p>
     <div id="samples">
       <button type="button">今天下午兩點有 AI meeting，記得開 Wi-Fi 測試 live demo！</button>
       <button type="button">哈囉！今天星期三，我們一起去台北西門町逛街吃滷肉飯，記得把垃圾拿去丟掉喔！</button>
@@ -49,15 +49,15 @@
   </section>
 
   <section class="facts">
-    <div><strong>4.34 MiB</strong><p>首次下載（gzip 3.86 MiB）：雙語 WASM 1.22 MiB＋台灣前端 1.39 MiB＋雙語骨架 1.63 MiB＋女聲 FiLM 96.3 KiB。</p></div>
-    <div><strong>96 KiB 換聲</strong><p>共用雙語凍結骨架，透過 <code>.film.gguf</code> 配適器即時切換滷肉飯女聲與男聲。</p></div>
-    <div><strong>中英雙語離線</strong><p>內建純 Rust <code>luroufan-yomi</code>＋<code>en_frontend</code>（CMUdict）與 <code>chibi-runtime</code> WASM。</p></div>
+    <div><strong>5.50 MiB</strong><p>首次下載（gzip 5.02 MiB）：雙語 WASM 1.22 MiB＋台灣前端 1.39 MiB＋雙語 <code>Q4_1</code> 雙聲部模型 2.89 MiB。</p></div>
+    <div><strong>0 KiB 秒換聲</strong><p>單檔解耦雙語編碼與台灣音色，即時切換滷肉飯女聲與男聲（另保留 <code>.film.gguf</code> 擴充介面）。</p></div>
+    <div><strong>約 95× 即時</strong><p>純 Rust <code>luroufan-yomi</code>＋<code>en_frontend</code>（CMUdict）與 <code>chibi-runtime</code> WASM 離線合成。</p></div>
   </section>
 
   <section>
-    <h2>運作方式（v4 Preview）</h2>
-    <p>v4 將台灣原生繁體前端 <code>luroufan-yomi</code> v2.1 與純 Rust 英文前端 <code>en_frontend</code>（含壓縮 CMUdict 與同形異義詞消歧）整合進同一份 WebAssembly，輸出 111 符號 <code>zh-en-l1-1</code> 雙語序列。聲學端以 100 位講者（50 位 CV25 台灣國語＋50 位 LibriTTS-R 英語，CC0／CC-BY-4.0）訓練雙語凍結骨架（<code>Q2_QAT</code>），再分別為 <strong>滷肉飯女聲</strong> 與 <strong>滷肉飯男聲</strong> 訓練僅約 96 KiB 的 <code>.film.gguf</code> 聲音配適器，保留道地台灣口音與流暢中英夾雜。</p>
-    <a class="figure" href="architecture.png"><img src="architecture.png" alt="從文字到聲音：雙語前端、詞元、共享骨架與 FiLM 配適器" width="1800" height="1180" loading="lazy"></a>
+    <h2>運作方式（v4.1 Preview）</h2>
+    <p>v4.1 將台灣原生繁體前端 <code>luroufan-yomi</code> v2.1 與純 Rust 英文前端 <code>en_frontend</code>（含壓縮 CMUdict 與同形異義詞消歧）整合進同一份 WebAssembly，輸出 111 符號 <code>zh-en-l1-1</code> 雙語序列。聲學端以 100 位講者（50 位 CV25 台灣國語＋50 位 LibriTTS-R 英語，CC0／CC-BY-4.0）訓練雙語模型並保留完整 <strong><code>Q4_1</code></strong> 精度（搭配無損 <code>q8/f16</code> 回收與 <code>-2.16 dB</code> 動態餘裕），消除 2-bit 金屬機器音並同時內建解耦的 <strong>滷肉飯女聲</strong> 與 <strong>滷肉飯男聲</strong>；執行期亦保留 <code>.film.gguf</code> API 供未來擴充自訂聲音。</p>
+    <a class="figure" href="architecture.png"><img src="architecture.png" alt="從文字到聲音：雙語前端、詞元、雙語聲學模型與波形" width="1800" height="1180" loading="lazy"></a>
   </section>
 
   <section>
