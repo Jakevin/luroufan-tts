@@ -364,10 +364,11 @@ def convert_checkpoint(
     # Read back immediately to verify GGUF integrity
     read_keys, read_tensors = read_gguf(out)
     assert read_keys["chibi.layout"] == LAYOUT
-    assert read_keys["chibi-tts.input.layout"] == "zh-l1-1"
+    expected_layout = full_card["input"]["layout"]
+    assert read_keys["chibi-tts.input.layout"] == expected_layout
     assert read_keys["chibi-tts.input.devoice"] == "none"
-    assert read_keys["chibi-tts.input.pitch_values"] == 6
-    assert len(read_keys["chibi-tts.input.symbols"]) == 72
+    assert read_keys["chibi-tts.input.pitch_values"] == full_card["input"]["pitch_values"]
+    assert len(read_keys["chibi-tts.input.symbols"]) == len(full_card["input"]["symbols"])
     assert len(read_tensors) == len(tensors)
     assert read_keys["general.license"] == full_card["license"]
     assert read_keys["chibi-tts.voices"] == full_card["voices"]

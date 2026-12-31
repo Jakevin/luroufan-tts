@@ -12,6 +12,7 @@ import torch
 from torch.nn.utils.rnn import pad_sequence
 from torch.utils.data import DataLoader, Sampler
 
+from .bilingual import ZH_EN_PHONE_IDS, ZH_EN_PITCH_VALUES, ZH_EN_SYMBOLS, is_zh_en_identity, zh_en_identity
 from .text import PHONE_IDS, PITCH_VALUES, SYMBOLS, VOWEL_IDS, annotation_identity
 
 INT16_SCALE = 32767.0
@@ -60,13 +61,24 @@ class AnnotatedDataset:
         self.config = config
         if not self.rows:
             raise ValueError("empty dataset")
-        expected_input = annotation_identity()
+        zh_input = annotation_identity()
+        zh_en_input = zh_en_identity()
+        self.input_spec = None
         self.voice_to_id = {v: i for i, v in enumerate(config.voices)}
         for row in self.rows:
             if "durations" not in row:
                 raise ValueError(f"manifest row without durations: {row.get('id')}")
-            if row.get("input") != expected_input:
-                raise ValueError(f"tokens of {row.get('id')} do not match zh-tw-1 (72 symbols, pitch_values=6)")
+            row_in = row.get("input")
+            if self.input_spec is None:
+                if row_in == zh_input:
+                    self.input_spec = ("zh-l1-1", zh_input, SYMBOLS, PHONE_IDS, PITCH_VALUES)
+                elif is_zh_en_identity(row_in):
+                    self.input_spec = ("zh-en-l1-1", zh_en_input, ZH_EN_SYMBOLS, ZH_EN_PHONE_IDS, ZH_EN_PITCH_VALUES)
+                else:
+                    raise ValueError(f"unsupported input spec for {row.get('id')}: {row_in}")
+            layout_name, expected_input, syms, pids, pvals = self.input_spec
+            if row_in != expected_input:
+                raise ValueError(f"tokens of {row.get('id')} do not match {layout_name} ({len(syms)} symbols, pitch_values={pvals})")
             if row.get("acoustic") != config.acoustic_fingerprint:
                 raise ValueError("acoustic feature settings differ from this configuration")
             if row.get("annotation") != self.annotation:
@@ -75,14 +87,14 @@ class AnnotatedDataset:
                 raise ValueError(f"token/duration length mismatch: {row['id']}")
             if sum(row["durations"]) != row["frames"] or min(row["durations"]) < 0:
                 raise ValueError(f"durations do not cover the frames exactly: {row['id']}")
-            if any(d < 1 for t, d in zip(row["tokens"], row["durations"]) if t in PHONE_IDS):
+            if any(d < 1 for t, d in zip(row["tokens"], row["durations"]) if t in pids):
                 raise ValueError(f"phoneme without frames: {row['id']}")
             if not 0 < len(row["tokens"]) <= config.max_tokens or not 0 < row["frames"] <= config.max_frames:
                 raise ValueError(f"utterance exceeds model limits: {row['id']}")
-            if max(row["tokens"]) >= len(SYMBOLS) or min(row["tokens"]) < 1 or row["speaker"] not in self.voice_to_id:
+            if max(row["tokens"]) >= len(syms) or min(row["tokens"]) < 1 or row["speaker"] not in self.voice_to_id:
                 raise ValueError(f"invalid token or voice: {row['id']}")
-            if max(row["stress"]) >= PITCH_VALUES or min(row["stress"]) < 0:
-                raise ValueError(f"tone out of range 0..{PITCH_VALUES - 1}: {row['id']}")
+            if max(row["stress"]) >= pvals or min(row["stress"]) < 0:
+                raise ValueError(f"tone out of range 0..{pvals - 1}: {row['id']}")
         ids = [r["id"] for r in self.rows]
         if len(ids) != len(set(ids)):
             raise ValueError("duplicate IDs in manifest")

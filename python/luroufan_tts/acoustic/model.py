@@ -7,7 +7,15 @@ import torch
 from torch import nn
 from torch.nn import functional as F
 
-from .text import BOS, EOS, PHONE_IDS, PITCH_VALUES, SYMBOL_TO_ID, SYMBOLS, VOWELS
+from .bilingual import (
+    ZH_EN_LAYOUT,
+    ZH_EN_PHONE_IDS,
+    ZH_EN_PITCH_VALUES,
+    ZH_EN_SYMBOL_TO_ID,
+    ZH_EN_SYMBOLS,
+    ZH_EN_VOWELS,
+)
+from .text import BOS, EOS, LAYOUT as ZH_LAYOUT, PHONE_IDS, PITCH_VALUES, SYMBOL_TO_ID, SYMBOLS, VOWELS
 
 
 class UtteranceTooLong(ValueError):
@@ -219,11 +227,24 @@ class SourceFilter(nn.Module):
 
 
 class ChibiTTS(nn.Module):
-    def __init__(self, config):
+    def __init__(self, config, input_layout: str = ZH_LAYOUT):
         super().__init__()
         self.config = c = config
-        self.tokens = nn.Embedding(len(SYMBOLS), c.channels, padding_idx=0)
-        self.stress = nn.Embedding(PITCH_VALUES, c.channels)
+        self.input_layout = input_layout
+        if input_layout == ZH_EN_LAYOUT:
+            syms, pvals, pids, vow_list, sym2id = (
+                ZH_EN_SYMBOLS,
+                ZH_EN_PITCH_VALUES,
+                ZH_EN_PHONE_IDS,
+                ZH_EN_VOWELS,
+                ZH_EN_SYMBOL_TO_ID,
+            )
+        elif input_layout == ZH_LAYOUT:
+            syms, pvals, pids, vow_list, sym2id = SYMBOLS, PITCH_VALUES, PHONE_IDS, VOWELS, SYMBOL_TO_ID
+        else:
+            raise ValueError(f"unsupported input_layout: {input_layout!r}")
+        self.tokens = nn.Embedding(len(syms), c.channels, padding_idx=0)
+        self.stress = nn.Embedding(pvals, c.channels)
         self.voices = nn.Embedding(len(c.voices), c.channels)
         self.encoder = Stack(c, c.encoder_layers)
         self.duration = Predictor(c, 2)
@@ -234,14 +255,14 @@ class ChibiTTS(nn.Module):
         self.prosody_projection = nn.Linear(3, c.channels)
         self.acoustic_stack = Stack(c, c.acoustic_layers)
         self.vocoder = SourceFilter(c)
-        phones = torch.zeros(len(SYMBOLS), dtype=torch.bool)
-        phones[sorted(PHONE_IDS)] = True
+        phones = torch.zeros(len(syms), dtype=torch.bool)
+        phones[sorted(pids)] = True
         self.register_buffer("phone_tokens", phones, persistent=False)
-        vowels = torch.zeros(len(SYMBOLS), dtype=torch.bool)
-        vowels[[SYMBOL_TO_ID[v] for v in VOWELS]] = True
+        vowels = torch.zeros(len(syms), dtype=torch.bool)
+        vowels[[sym2id[v] for v in vow_list]] = True
         self.register_buffer("vowel_tokens", vowels, persistent=False)
-        edges = torch.zeros(len(SYMBOLS), dtype=torch.bool)
-        edges[[SYMBOL_TO_ID[BOS], SYMBOL_TO_ID[EOS]]] = True
+        edges = torch.zeros(len(syms), dtype=torch.bool)
+        edges[[sym2id[BOS], sym2id[EOS]]] = True
         self.register_buffer("edge_tokens", edges, persistent=False)
 
     def encode(self, tokens, stress, lengths, voices):

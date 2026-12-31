@@ -11,6 +11,7 @@ import os
 from pathlib import Path
 import subprocess
 
+from .bilingual import is_zh_en_identity, zh_en_identity
 from .text import identity as input_identity
 
 # Wire-format compatibility keys so exported checkpoints and GGUFs load unmodified in chibi-runtime.
@@ -154,6 +155,11 @@ def check_identity(identity):
         raise ValueError("data is a list of credits, one object each")
 
 
+def _check_supported_input(ident):
+    if ident != input_identity() and not is_zh_en_identity(ident):
+        raise ValueError(f"unsupported input identity: {ident}")
+
+
 def save(folder, model, identity, step):
     from safetensors.torch import save_file
 
@@ -164,12 +170,14 @@ def save(folder, model, identity, step):
     temporary = folder / "model.safetensors.tmp"
     save_file(weights, str(temporary))
     os.replace(temporary, folder / "model.safetensors")
+    in_ident = identity.get("input") or (zh_en_identity() if getattr(model, "input_layout", "zh-l1-1") == "zh-en-l1-1" else input_identity())
+    _check_supported_input(in_ident)
     card = {
         "format": FORMAT,
         "model": MODEL,
         **{key: identity[key] for key in IDENTITY},
         "step": int(step),
-        "input": input_identity(),
+        "input": in_ident,
         **model.config.to_dict(),
     }
     temporary = folder / "config.json.tmp"
@@ -182,8 +190,7 @@ def read(folder):
     card = json.loads(path.read_text(encoding="utf-8"))
     if card.get("format") != FORMAT or card.get("model") != MODEL:
         raise ValueError(f"{path} is not a {MODEL} checkpoint of format {FORMAT}")
-    if card.get("input") != input_identity():
-        raise ValueError(f"{path} reads {card.get('input')}, not {input_identity()}")
+    _check_supported_input(card.get("input"))
     check_identity(card)
     names = {f.name for f in fields(Config)}
     unknown = set(card) - names - {"format", "model", "step", "input", *IDENTITY}

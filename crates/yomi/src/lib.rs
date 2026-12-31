@@ -1,11 +1,16 @@
 //! Pure-Rust Taiwan-native Traditional Chinese frontend (`luroufan-yomi`).
 //! Zero `jieba`, zero `OpenCC`, zero `lexicon.bin`.
 
+pub mod bilingual;
 pub mod model;
 pub mod splitter;
 pub mod symbols;
 pub mod tn;
 
+pub use bilingual::{
+    BilingualFrontend, BilingualSentence, CALIBRATED_SPEED_CS, CALIBRATED_SPEED_EN,
+    CALIBRATED_SPEED_ZH, CalibratedLanguage, ZH_EN_EN_STRESS_OFFSET, detect_language,
+};
 pub use model::YomiModel;
 pub use splitter::{SentenceSlice, TextSpan};
 pub use symbols::{SYMBOLS, symbol_id, symbol_str};

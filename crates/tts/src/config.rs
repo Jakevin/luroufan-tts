@@ -1,7 +1,7 @@
 //! The constants of the file's keys, and the classes of the input symbols that synthesis treats apart.
 use chibi_core::gguf::Gguf;
 
-use crate::layout::{LAYOUT_JA_L1_1, LAYOUT_ZH_L1_1, key};
+use crate::layout::{LAYOUT_JA_L1_1, LAYOUT_ZH_EN_L1_1, LAYOUT_ZH_L1_1, key};
 
 pub struct Config {
     pub channels: usize,
@@ -65,6 +65,19 @@ const ZH_VOWELS: [&str; 38] = [
     "üan", "ün",
     "er", "ir", "iz",
 ];
+const ZH_EN_VOWELS: [&str; 53] = [
+    "a", "o", "e", "i", "u", "ü",
+    "ai", "ei", "ao", "ou",
+    "ia", "ie", "iao", "iu",
+    "ua", "uo", "uai", "ui",
+    "üe",
+    "an", "en", "ang", "eng", "ong",
+    "ian", "in", "iang", "ing", "iong",
+    "uan", "un", "uang", "ueng",
+    "üan", "ün",
+    "er", "ir", "iz",
+    "AA", "AE", "AH", "AO", "AW", "AY", "EH", "ER", "EY", "IH", "IY", "OW", "OY", "UH", "UW",
+];
 const EDGES: [&str; 2] = ["<bos>", "<eos>"];
 
 impl Config {
@@ -92,9 +105,10 @@ impl Config {
         let (default_not_phones, default_vowels): (&[&str], &[&str]) = match input_layout.as_str() {
             LAYOUT_JA_L1_1 => (&JA_NOT_PHONES, &JA_VOWELS),
             LAYOUT_ZH_L1_1 => (&ZH_NOT_PHONES, &ZH_VOWELS),
+            LAYOUT_ZH_EN_L1_1 => (&ZH_NOT_PHONES, &ZH_EN_VOWELS),
             other => {
                 return Err(format!(
-                    "{} is {other}; this runtime reads {LAYOUT_JA_L1_1} or {LAYOUT_ZH_L1_1}",
+                    "{} is {other}; this runtime reads {LAYOUT_JA_L1_1}, {LAYOUT_ZH_L1_1}, or {LAYOUT_ZH_EN_L1_1}",
                     key("input.layout")
                 ));
             }
