@@ -291,6 +291,8 @@ def export_film_gguf(
     w.key("film.voice", "str", voice_name)
     w.key("film.anchor_voice", "u32", int(anchor_voice))
     w.key("film.config_json", "str", json.dumps(adapter.config.to_dict()))
+    for k, v in adapter.config.to_dict().items():
+        w.key(f"film.{k}", "u32", int(v))
     if trunk_sha256:
         w.key("film.trunk_sha256", "str", trunk_sha256)
 

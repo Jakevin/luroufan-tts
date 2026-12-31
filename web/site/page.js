@@ -7,6 +7,7 @@ const WORDS = {
   zh: {
     voices: {
       luroufan_girl: "滷肉飯女聲",
+      luroufan_boy: "滷肉飯男聲",
       luroufan: "滷肉飯男聲",
       suqing: "蘇晴",
       luchuan: "陸川",
@@ -25,6 +26,7 @@ const WORDS = {
   en: {
     voices: {
       luroufan_girl: "Luroufan (Female)",
+      luroufan_boy: "Luroufan (Male)",
       luroufan: "Luroufan (Male)",
       suqing: "Su Qing",
       luchuan: "Lu Chuan",
@@ -36,7 +38,7 @@ const WORDS = {
     unloaded: (why) => `The models did not load: ${why}. Reload the page to try again.`,
     old: "This browser cannot run the demo. Try a recent Chrome, Edge, Firefox or Safari.",
     fetching: (percent) => `Downloading this voice, ${percent}%`,
-    nothing: "There is nothing to read in this text. It has to be Chinese.",
+    nothing: "There is nothing to read in this text. Enter Chinese or English.",
     took: (seconds, ms, times) => `${seconds} seconds of speech, made in ${ms} ms: ${times} times faster than real time.`,
     speed: (v) => `${v}×`, pitch: (v) => (v ? `${v} st` : "Normal"),
   },
@@ -108,7 +110,7 @@ function show(sentence) {
   const line = document.createElement("p");
   const parts = cells(run.text, sentence).map((cell) => {
     const box = document.createElement("span");
-    box.className = cell.pinyin.length ? "cell" : "cell mark";
+    box.className = (cell.pinyin.length || cell.isPhone) ? "cell" : "cell mark";
     const [grains, text] = ["b", "span"].map((tag) => document.createElement(tag));
     text.textContent = cell.text;
     grains.ariaHidden = "true";

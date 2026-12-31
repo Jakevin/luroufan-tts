@@ -1,7 +1,8 @@
-// Zero-dependency browser SDK for luroufan-tts (Taiwan Mandarin, 100% client-side WebAssembly).
+// Zero-dependency browser SDK for luroufan-tts v4 (Taiwan Mandarin + English bilingual, 100% client-side WebAssembly).
 // Usage:
 //   import { speak, synthesize, preload, stop } from "https://luroufan-tts.jakevin.uk/luroufan.js";
-//   await speak("哈囉！今天星期三，我們一起去吃滷肉飯！");
+//   await speak("今天下午兩點有 AI meeting，記得開 Wi-Fi 測試 live demo！");
+//   await speak("Good morning!", { voice: "luroufan_boy" });
 import { rest, rested, wav } from "./reading.js";
 
 const DEFAULT_BASE = new URL("./", import.meta.url).href;
@@ -66,11 +67,20 @@ async function pruneOldCache(base, keepUrls) {
   }
 }
 
-function addVoice(engine, bytes) {
+function addTrunk(engine, bytes) {
   const at = engine.mod.reserve(bytes.length);
   new Uint8Array(engine.mod.wasm_memory().buffer, at, bytes.length).set(bytes);
-  const place = engine.core.load_voice();
-  // Warm up kernels once so the first real call responds immediately.
+  return engine.core.load_voice();
+}
+
+function addFilm(engine, bytes) {
+  const idx = engine.core.load_film(bytes);
+  engine.core.speak_with_film(["<bos>", "a", "<eos>"], new Uint8Array([0, 1, 0]), engine.trunkPlace, idx, 1, 0, 0).free();
+  return idx;
+}
+
+function addVoice(engine, bytes) {
+  const place = addTrunk(engine, bytes);
   engine.core.speak(["<bos>", "a", "<eos>"], new Uint8Array([0, 1, 0]), place, 0, 1, 0, 0).free();
   return place;
 }
@@ -82,16 +92,55 @@ async function loadEngine(base, onProgress) {
   const yomiUrl = new URL(files.yomi.name, base).href;
   const wasmUrl = new URL(wasm.name, base).href;
   const glueUrl = new URL(glue, base).href;
-  const voiceUrl = new URL(files.voices[0].file.name, base).href;
+  const voice0Url = new URL(files.voices[0].file.name, base).href;
+
+  if (files.trunk) {
+    const trunkUrl = new URL(files.trunk.name, base).href;
+    const wanted = [
+      { url: wasmUrl, size: wasm.size },
+      { url: yomiUrl, size: files.yomi.size },
+      { url: trunkUrl, size: files.trunk.size },
+      { url: voice0Url, size: files.voices[0].file.size },
+    ];
+    const total = wanted.reduce((sum, item) => sum + item.size, 0);
+    const got = wanted.map(() => 0);
+    const [code, yomiBytes, trunkBytes, film0Bytes] = await Promise.all(
+      wanted.map((item, i) => fetchBytes(item.url, (length) => {
+        got[i] = length;
+        const loaded = got.reduce((a, b) => a + b, 0);
+        onProgress?.({ loaded, total, progress: total ? Math.min(1, loaded / total) : 1 });
+      }))
+    );
+    const mod = await import(glueUrl);
+    await mod.default({ module_or_path: code });
+    const core = new mod.LuroufanEngine();
+    core.load_yomi(yomiBytes);
+    const engine = {
+      base,
+      mod,
+      core,
+      files,
+      trunkPlace: null,
+      models: new Map(),
+      films: new Map(),
+      sampleRate: core.sample_rate(),
+      hop: core.hop(),
+      voices: files.voices.map((v) => v.voice),
+    };
+    engine.trunkPlace = addTrunk(engine, trunkBytes);
+    engine.films.set(voice0Url, Promise.resolve(addFilm(engine, film0Bytes)));
+    const allUrls = [wasmUrl, yomiUrl, trunkUrl, ...files.voices.map((v) => new URL(v.file.name, base).href)];
+    pruneOldCache(base, allUrls).catch(() => {});
+    return engine;
+  }
 
   const wanted = [
     { url: wasmUrl, size: wasm.size },
     { url: yomiUrl, size: files.yomi.size },
-    { url: voiceUrl, size: files.voices[0].file.size },
+    { url: voice0Url, size: files.voices[0].file.size },
   ];
   const total = wanted.reduce((sum, item) => sum + item.size, 0);
   const got = wanted.map(() => 0);
-
   const [code, yomiBytes, voiceBytes] = await Promise.all(
     wanted.map((item, i) => fetchBytes(item.url, (length) => {
       got[i] = length;
@@ -99,29 +148,24 @@ async function loadEngine(base, onProgress) {
       onProgress?.({ loaded, total, progress: total ? Math.min(1, loaded / total) : 1 });
     }))
   );
-
   const mod = await import(glueUrl);
   await mod.default({ module_or_path: code });
   const core = new mod.LuroufanEngine();
   core.load_yomi(yomiBytes);
-
   const engine = {
     base,
     mod,
     core,
     files,
+    trunkPlace: null,
     models: new Map(),
+    films: new Map(),
     sampleRate: core.sample_rate(),
     hop: core.hop(),
     voices: files.voices.map((v) => v.voice),
   };
-  engine.models.set(voiceUrl, Promise.resolve(addVoice(engine, voiceBytes)));
-
-  const allUrls = [
-    wasmUrl,
-    yomiUrl,
-    ...files.voices.map((v) => new URL(v.file.name, base).href),
-  ];
+  engine.models.set(voice0Url, Promise.resolve(addVoice(engine, voiceBytes)));
+  const allUrls = [wasmUrl, yomiUrl, ...files.voices.map((v) => new URL(v.file.name, base).href)];
   pruneOldCache(base, allUrls).catch(() => {});
   return engine;
 }
@@ -135,13 +179,32 @@ async function getEngine(baseUrl, onProgress) {
     });
     engines.set(base, promise);
   }
-  const engine = await engines.get(base);
-  return engine;
+  return await engines.get(base);
 }
 
-async function getVoiceModel(engine, voiceIndex = 0) {
-  const entry = engine.files.voices[voiceIndex] ?? engine.files.voices[0];
+function resolveVoiceEntry(engine, voice = 0) {
+  if (typeof voice === "string") {
+    const found = engine.files.voices.find((v) => v.voice === voice);
+    if (found) return found;
+  }
+  return engine.files.voices[Number(voice) || 0] ?? engine.files.voices[0];
+}
+
+async function getVoiceHandle(engine, voice = 0) {
+  const entry = resolveVoiceEntry(engine, voice);
   const url = new URL(entry.file.name, engine.base).href;
+  if (entry.film) {
+    if (!engine.films.has(url)) {
+      const promise = fetchBytes(url)
+        .then((bytes) => addFilm(engine, bytes))
+        .catch((error) => {
+          engine.films.delete(url);
+          throw error;
+        });
+      engine.films.set(url, promise);
+    }
+    return { film: true, place: engine.trunkPlace, filmIndex: await engine.films.get(url), who: entry.who };
+  }
   if (!engine.models.has(url)) {
     const promise = fetchBytes(url)
       .then((bytes) => addVoice(engine, bytes))
@@ -151,7 +214,7 @@ async function getVoiceModel(engine, voiceIndex = 0) {
       });
     engine.models.set(url, promise);
   }
-  return { place: await engine.models.get(url), who: entry.who };
+  return { film: false, place: await engine.models.get(url), filmIndex: null, who: entry.who };
 }
 
 function concatAudio(parts) {
@@ -174,7 +237,7 @@ export async function preload({ baseUrl, onProgress } = {}) {
 }
 
 /**
- * Synthesizes Taiwan Mandarin speech and returns PCM Float32Array + downloadable WAV Blob.
+ * Synthesizes Taiwan Mandarin / English / code-switched speech and returns PCM Float32Array + downloadable WAV Blob.
  */
 export async function synthesize(text, { speed = 1, pitch = 0, voice = 0, baseUrl, onProgress } = {}) {
   const clean = String(text ?? "").trim();
@@ -183,17 +246,20 @@ export async function synthesize(text, { speed = 1, pitch = 0, voice = 0, baseUr
     const empty = new Float32Array(0);
     return { audio: empty, sampleRate: engine.sampleRate, duration: 0, wav: wav([], engine.sampleRate) };
   }
-  const { place, who } = await getVoiceModel(engine, voice);
+  const handle = await getVoiceHandle(engine, voice);
   const sentences = JSON.parse(engine.core.read(clean));
   const pitchRad = (Number(pitch) * Math.LN2) / 12;
   const spd = Number(speed);
   const parts = [];
 
   for (const [i, sentence] of sentences.entries()) {
-    const speech = engine.core.speak(sentence.symbols, Uint8Array.from(sentence.tones), place, who, spd, pitchRad, 0);
+    const effSpeed = Math.max(0.25, Math.min(4.0, spd * (sentence.default_speed ?? 1.0)));
+    const speech = handle.film
+      ? engine.core.speak_with_film(sentence.symbols, Uint8Array.from(sentence.tones), handle.place, handle.filmIndex, effSpeed, pitchRad, 0)
+      : engine.core.speak(sentence.symbols, Uint8Array.from(sentence.tones), handle.place, handle.who, effSpeed, pitchRad, 0);
     const raw = speech.audio();
     speech.free();
-    const gap = rest(clean, sentence, sentences[i + 1]) / spd;
+    const gap = rest(clean, sentence, sentences[i + 1]) / effSpeed;
     parts.push(rested(raw, gap, engine.sampleRate, engine.hop));
   }
 
@@ -218,14 +284,13 @@ export function stop() {
 }
 
 /**
- * Synthesizes and plays Taiwan Mandarin speech immediately via Web Audio API.
+ * Synthesizes and plays speech immediately via Web Audio API.
  * Call inside a user gesture (click/tap) so browser autoplay policies allow playback.
  */
 export async function speak(text, { speed = 1, pitch = 0, voice = 0, baseUrl, onProgress } = {}) {
   const clean = String(text ?? "").trim();
   if (!clean) return { duration: 0, sampleRate: 24000, stopped: false };
 
-  // Create & resume AudioContext synchronously before any await for mobile Safari/Chrome autoplay policies.
   const AudioCtx = globalThis.AudioContext ?? globalThis.webkitAudioContext;
   if (!AudioCtx) throw new Error("Web Audio API is not available in this environment.");
   audioContext ??= new AudioCtx();
@@ -237,7 +302,7 @@ export async function speak(text, { speed = 1, pitch = 0, voice = 0, baseUrl, on
   await resumePromise;
   if (runId !== activeRun) return { duration: 0, sampleRate: engine.sampleRate, stopped: true };
 
-  const { place, who } = await getVoiceModel(engine, voice);
+  const handle = await getVoiceHandle(engine, voice);
   if (runId !== activeRun) return { duration: 0, sampleRate: engine.sampleRate, stopped: true };
 
   const sentences = JSON.parse(engine.core.read(clean));
@@ -248,10 +313,13 @@ export async function speak(text, { speed = 1, pitch = 0, voice = 0, baseUrl, on
 
   for (const [i, sentence] of sentences.entries()) {
     if (runId !== activeRun) return { duration: totalSamples / engine.sampleRate, sampleRate: engine.sampleRate, stopped: true };
-    const speech = engine.core.speak(sentence.symbols, Uint8Array.from(sentence.tones), place, who, spd, pitchRad, 0);
+    const effSpeed = Math.max(0.25, Math.min(4.0, spd * (sentence.default_speed ?? 1.0)));
+    const speech = handle.film
+      ? engine.core.speak_with_film(sentence.symbols, Uint8Array.from(sentence.tones), handle.place, handle.filmIndex, effSpeed, pitchRad, 0)
+      : engine.core.speak(sentence.symbols, Uint8Array.from(sentence.tones), handle.place, handle.who, effSpeed, pitchRad, 0);
     const raw = speech.audio();
     speech.free();
-    const gap = rest(clean, sentence, sentences[i + 1]) / spd;
+    const gap = rest(clean, sentence, sentences[i + 1]) / effSpeed;
     const audio = rested(raw, gap, engine.sampleRate, engine.hop);
 
     const buffer = audioContext.createBuffer(1, audio.length, engine.sampleRate);

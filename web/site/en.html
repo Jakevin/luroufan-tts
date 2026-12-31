@@ -2,10 +2,10 @@
 <html lang="en">
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
-<title>luroufan-tts: Taiwan Mandarin speech synthesis in the browser</title>
-<meta name="description" content="Type a sentence in Taiwan Mandarin and your browser reads it aloud locally. 100% from-scratch Taiwan Mandarin chibi-tts (v3.1 Q2_QAT): 3.32 MiB total download (3.02 MiB gzip).">
-<meta property="og:title" content="luroufan-tts: Taiwan Mandarin speech synthesis in the browser">
-<meta property="og:description" content="Type a sentence in Taiwan Mandarin and your browser reads it aloud locally. 100% from-scratch Taiwan Mandarin chibi-tts (v3.1 Q2_QAT): 3.32 MiB total download (3.02 MiB gzip).">
+<title>luroufan-tts v4: Bilingual Taiwan Mandarin & English TTS in the browser</title>
+<meta name="description" content="Type Taiwan Mandarin, English, or code-switched text and your browser reads it aloud locally. Shared Q2_QAT bilingual trunk + ~96 KiB FiLM female/male voice adapters.">
+<meta property="og:title" content="luroufan-tts v4: Bilingual Taiwan Mandarin & English TTS in the browser">
+<meta property="og:description" content="Type Taiwan Mandarin, English, or code-switched text and your browser reads it aloud locally. Shared Q2_QAT bilingual trunk + ~96 KiB FiLM female/male voice adapters.">
 <meta property="og:image" content="https://luroufan-tts.jakevin.uk/banner.png">
 <meta name="theme-color" content="#1c6b4a">
 <link rel="alternate" hreflang="zh-Hant" href="https://luroufan-tts.jakevin.uk/">
@@ -23,11 +23,11 @@
 
 <main>
   <section class="stage">
-    <h1>Taiwan Mandarin speech in your browser</h1>
-    <p class="lead">Type a sentence in Taiwan Mandarin and your browser synthesizes it locally via WebAssembly. Your text never leaves this device.</p>
+    <h1>Bilingual Taiwan Mandarin &amp; English TTS in your browser</h1>
+    <p class="lead">Synthesize Taiwan Mandarin, English, or code-switched text locally via WebAssembly. Switching voices downloads only ~96 KiB.</p>
     <form id="speak">
-      <label class="hidden" for="text">Taiwan Mandarin text to read</label>
-      <textarea id="text" lang="zh-Hant" rows="2" maxlength="400" spellcheck="false">哈囉！今天星期三，我們一起去台北西門町逛街吃滷肉飯，記得把垃圾拿去丟掉喔！</textarea>
+      <label class="hidden" for="text">Text to read</label>
+      <textarea id="text" lang="zh-Hant" rows="2" maxlength="400" spellcheck="false">今天下午兩點有 AI meeting，記得開 Wi-Fi 測試 live demo！</textarea>
       <div class="controls">
         <fieldset id="voices" hidden><legend class="hidden">Voice</legend></fieldset>
         <label>Speed <input id="speed" type="range" min="0.6" max="1.6" step="0.1" value="1"><output id="speed-value" for="speed"></output></label>
@@ -36,46 +36,40 @@
       </div>
     </form>
     <div id="rice" lang="zh-Hant" aria-live="off"></div>
-    <p class="status"><span id="note" role="status">The first visit downloads 3.32 MiB (3.02 MiB gzip), cached locally on this device.</span> <a id="save" download="luroufan-tts.wav" hidden>Save WAV</a></p>
+    <p class="status"><span id="note" role="status">The first visit downloads 4.34 MiB (3.86 MiB gzip), cached locally on this device.</span> <a id="save" download="luroufan-tts.wav" hidden>Save WAV</a></p>
     <div id="samples">
-      <button type="button"><span lang="zh-Hant">今天星期五下午2點，我們在台北101見面，手機打0912-345-678。</span><small>Let's meet at Taipei 101 this Friday at 2 PM; call 0912-345-678.</small></button>
-      <button type="button"><span lang="zh-Hant">這份報告的研究步驟和品質都很重要，記得先儲存，不要和塑膠垃圾混在一起。</span><small>Research steps and quality matter; save it and keep plastic trash separate.</small></button>
-      <button type="button"><span lang="zh-Hant">晚上去夜市吃蚵仔煎、肉燥飯和甜不辣，一杯珍珠奶茶NT$65元。</span><small>Night market oyster omelet, braised pork rice, tempura, and NT$65 bubble tea.</small></button>
-      <button type="button"><span lang="zh-Hant">目前氣溫26℃，搭高鐵從台北到高雄只要一個半小時，週末一起去玩吧！</span><small>It is 26°C; High-Speed Rail from Taipei to Kaohsiung takes 1.5 hours.</small></button>
+      <button type="button"><span lang="zh-Hant">今天下午兩點有 AI meeting，記得開 Wi-Fi 測試 live demo！</span><small>We have an AI meeting at 2 PM today; turn on Wi-Fi to test the live demo!</small></button>
+      <button type="button"><span lang="zh-Hant">哈囉！今天星期三，我們一起去台北西門町逛街吃滷肉飯，記得把垃圾拿去丟掉喔！</span><small>Hi! It's Wednesday—let's get braised pork rice in Ximending and take out the trash.</small></button>
+      <button type="button"><span>Good morning, welcome to the live demo of our browser speech synthesizer.</span><small>Pure English utterance synthesized via CMUdict + bilingual Q2_QAT trunk.</small></button>
+      <button type="button"><span lang="zh-Hant">麻煩幫我把這份 PDF report 寄到我的 Gmail，謝謝！</span><small>Please email this PDF report to my Gmail, thanks!</small></button>
     </div>
   </section>
 
   <section class="facts">
-    <div><strong>3.32 MiB</strong><p>Total download (3.02 MiB gzip): 325 KiB WASM + 1.39 MiB Taiwan frontend + 1.62 MiB <code>Q2_QAT</code> v3.1 voice.</p></div>
-    <div><strong>100% Taiwan audio</strong><p>Trained from scratch on 36,740 CC0 CV25 Taiwan clips (50 speakers). Zero external base weights.</p></div>
-    <div><strong>100% client-side</strong><p>Pure <code>chibi-tts</code> / <code>chibi-runtime</code> WebAssembly running at 24 kHz locally.</p></div>
+    <div><strong>4.34 MiB</strong><p>First load (3.86 MiB gzip): 1.22 MiB WASM + 1.39 MiB Taiwan frontend + 1.63 MiB bilingual trunk + 96.3 KiB FiLM voice.</p></div>
+    <div><strong>~96 KiB voice swap</strong><p>Shared frozen bilingual trunk with compact <code>.film.gguf</code> adapters for Female and Male Taiwan voices.</p></div>
+    <div><strong>Offline bilingual</strong><p>Pure Rust <code>luroufan-yomi</code> + <code>en_frontend</code> (CMUdict) inside <code>chibi-runtime</code> WebAssembly.</p></div>
   </section>
 
   <section>
-    <h2>How it reads</h2>
-    <p>v3.1 is a <strong>100% from-scratch <code>chibi-tts</code> / <code>chibi-runtime</code></strong> Taiwan Mandarin stack with zero external pretrained audio weights. The Taiwan-native Traditional Chinese neural frontend <code>luroufan-yomi</code> v2.1 (6-layer RoPE Transformer, <code>q4_1</code> 1.39 MiB + 31.2 KiB OOV fallback + Taiwan phrase overrides; zero <code>jieba</code>, <code>OpenCC</code>, or <code>lexicon.bin</code>) feeds a 4.5M-parameter voice model pretrained on 50 Taiwan speakers with full-strength high-LR GAN vocoder training, then optimized via <code>imatrix</code>, zero-loss byte repacking, and 400-step 2-bit QAT distillation (<code>Q2_QAT</code> 1.62 MiB).</p>
-    <a class="figure" href="architecture.png"><img src="architecture.png" alt="From text to speech: Taiwan-native frontend, tokens, acoustic model, pitch and waveform" width="1800" height="1180" loading="lazy"></a>
+    <h2>How it works (v4 Preview)</h2>
+    <p>v4 pairs our Taiwan-native Traditional Chinese neural frontend (<code>luroufan-yomi</code> v2.1) with a pure-Rust English frontend (<code>en_frontend</code> with compressed CMUdict and homograph disambiguation), emitting the 111-symbol <code>zh-en-l1-1</code> stream. A shared 100-speaker bilingual trunk (50 CV25 Taiwan + 50 LibriTTS-R English speakers, compressed via <code>Q2_QAT</code>) powers ~96 KiB <code>.film.gguf</code> voice adapters for <strong>Luroufan (Female)</strong> and <strong>Luroufan (Male)</strong>.</p>
+    <a class="figure" href="architecture.png"><img src="architecture.png" alt="From text to speech: bilingual frontend, tokens, shared trunk, and FiLM adapters" width="1800" height="1180" loading="lazy"></a>
   </section>
 
   <section>
     <h2>Use in any website (one line)</h2>
-    <p>No backend or bundler required. Import directly from Cloudflare Pages CDN with CORS enabled (3.32 MiB raw / 3.02 MiB gzipped, cached locally after first call):</p>
-    <pre><code>&lt;button onclick="import('https://luroufan-tts.jakevin.uk/luroufan.js').then(m =&gt; m.speak('哈囉！今天星期三，我們一起去吃滷肉飯！'))"&gt;Speak&lt;/button&gt;</code></pre>
-    <p>Also exports <code>preload()</code>, <code>synthesize(text, { speed, pitch, onProgress })</code> (returns a WAV Blob), and <code>stop()</code>. See <a href="https://github.com/Jakevin/luroufan-tts">GitHub</a> for details.</p>
+    <p>No backend or bundler required. Import directly from Cloudflare Pages CDN with CORS enabled (pass <code>{ voice: 'luroufan_boy' }</code> to switch to the male voice):</p>
+    <pre><code>&lt;button onclick="import('https://luroufan-tts.jakevin.uk/luroufan.js').then(m =&gt; m.speak('今天下午兩點有 AI meeting，記得開 Wi-Fi 測試 live demo！'))"&gt;Speak&lt;/button&gt;</code></pre>
+    <p>Also exports <code>preload()</code>, <code>synthesize(text, { voice, speed, pitch, onProgress })</code> (returns a WAV Blob), and <code>stop()</code>. See <a href="https://github.com/Jakevin/luroufan-tts">GitHub</a> for details.</p>
   </section>
 
   <section>
-    <h2>Taiwan Mandarin voice model</h2>
-    <p>This demo loads the pure <code>chibi-runtime</code> WASM (325 KiB) + <code>luroufan-yomi</code> v2.1 (1.39 MiB) + <strong>Luroufan (Female) v3.1 <code>Q2_QAT</code></strong> (<code>luroufan-girl-v3_1-q2_qat.gguf</code>, 1.62 MiB, WASM <code>ev20 = 0.89</code>, <code>rev10 = 0.95</code>, <code>0</code> clipping, <code>76× RT</code>). Other tiers — <code>Q2_MIXED</code> (2.26 MiB), <code>Q4_1</code> (2.96 MiB), and <code>Q8_0</code> (4.82 MiB) — are available on <a href="https://huggingface.co/Jakevin/luroufan-tts">Hugging Face</a>.</p>
-    <p>Pretrained from scratch on Top 50 clean speakers (36,740 clips, CC0-1.0) from <a href="https://huggingface.co/datasets/JacobLinCool/common_voice_25_zh-TW_taiwan_accent">Common Voice 25 zh-TW (Taiwan accent)</a> and specialized to <code>luroufan_girl</code> (929 clips). Details on <a href="https://github.com/Jakevin/luroufan-tts">GitHub</a>.</p>
-  </section>
-
-  <section>
-    <h2>License & credits</h2>
-    <p>Code and exported models are Apache-2.0. Training audio is CC0-1.0 from Common Voice 25 zh-TW (Taiwan accent). Open for commercial and non-commercial use.</p>
+    <h2>License &amp; credits</h2>
+    <p>Code and exported models are Apache-2.0. Training audio is CC0-1.0 from <a href="https://huggingface.co/datasets/JacobLinCool/common_voice_25_zh-TW_taiwan_accent">Common Voice 25 zh-TW (Taiwan accent)</a> and CC-BY-4.0 from LibriTTS-R <code>train.clean.100</code>.</p>
   </section>
 </main>
 
-<footer>Acoustic architecture and runtime from <a href="https://github.com/simulacra-inc/chibi-tts">chibi-tts</a> and <a href="https://github.com/simulacra-inc/chibi-runtime">chibi-runtime</a> (originally from <a href="https://github.com/n4ze3m/tiny-voca">tiny-voca</a> by n4ze3m; Rust baseline from <a href="https://github.com/kevinzhow/chibi_tts_flutter">chibi_tts_flutter</a>). Mandarin phonetic layout inspired conceptually by <a href="https://github.com/kevinzhow/mili-tts">mili-tts</a>.</footer>
+<footer>Acoustic architecture and runtime from <a href="https://github.com/simulacra-inc/chibi-tts">chibi-tts</a> and <a href="https://github.com/simulacra-inc/chibi-runtime">chibi-runtime</a> (originally from <a href="https://github.com/n4ze3m/tiny-voca">tiny-voca</a> by n4ze3m; Rust baseline from <a href="https://github.com/kevinzhow/chibi_tts_flutter">chibi_tts_flutter</a>). Bilingual phonetic layout inspired conceptually by <a href="https://github.com/kevinzhow/mili-tts">mili-tts</a>.</footer>
 <script type="module" src="page.js"></script>
 </html>

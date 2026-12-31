@@ -6,6 +6,7 @@ use chibi_core::ops::{gelu, layer_norm};
 use chibi_core::weights::Weights;
 
 use crate::config::Config;
+use crate::film::{FiLMAffine, FilmAdapter, LowRankResidual};
 use crate::layout;
 use crate::ops::{convolve, depthwise, kernels, softmax, transposed};
 use crate::fft::Fft;
@@ -223,7 +224,14 @@ impl<'a> Model<'a> {
         block.out.apply(&mixed, rows)
     }
 
-    fn stack(&self, stack: &Stack, mut x: Vec<f32>, rows: usize) -> Vec<f32> {
+    fn stack(
+        &self,
+        stack: &Stack,
+        mut x: Vec<f32>,
+        rows: usize,
+        films: Option<&[FiLMAffine]>,
+        lrs: Option<&[LowRankResidual]>,
+    ) -> Vec<f32> {
         let channels = self.config.channels;
         let width = channels / self.config.heads;
         // model.rotary_table, in float32 as PyTorch computes it.
@@ -236,7 +244,7 @@ impl<'a> Model<'a> {
                 table.1.push(angle.sin());
             }
         }
-        for block in &stack.blocks {
+        for (k, block) in stack.blocks.iter().enumerate() {
             let mut y = x.clone();
             layer_norm(&mut y, block.norm1.w, block.norm1.b);
             for (a, b) in x.iter_mut().zip(self.attention(&y, rows, block, &table)) {
@@ -250,6 +258,14 @@ impl<'a> Model<'a> {
             for (a, b) in x.iter_mut().zip(block.project.apply(&wide, rows)) {
                 *a += b;
             }
+            if let Some(fs) = films {
+                // Match Python `FiLMTrunkWrapper._run_stack`: low-rank residual reads pre-FiLM `x`.
+                let mut z = fs[k].apply(&x, rows);
+                if let Some(ls) = lrs {
+                    ls[k].add_to(&x, rows, &mut z);
+                }
+                x = z;
+            }
         }
         layer_norm(&mut x, stack.norm.w, stack.norm.b);
         x
@@ -260,7 +276,15 @@ impl<'a> Model<'a> {
     /// noise, for comparing with PyTorch.
     pub fn synthesize<E: From<String>>(&self, ids: &[usize], stress: &[usize], o: &Options, noise: Option<&[f32]>, phase_white: Option<&[f32]>,
                                        timing: impl FnOnce(Vec<usize>) -> Result<Vec<usize>, E>) -> Result<Output, E> {
-        self.run(ids, stress, o, noise, phase_white, timing, None)
+        self.run(ids, stress, o, None, noise, phase_white, timing, None)
+    }
+
+    /// `synthesize` with an optional ~96 KiB FiLM voice adapter applied over the frozen trunk.
+    #[allow(clippy::too_many_arguments)]
+    pub fn synthesize_with_film<E: From<String>>(&self, ids: &[usize], stress: &[usize], o: &Options, film: Option<&FilmAdapter>,
+                                                 noise: Option<&[f32]>, phase_white: Option<&[f32]>,
+                                                 timing: impl FnOnce(Vec<usize>) -> Result<Vec<usize>, E>) -> Result<Output, E> {
+        self.run(ids, stress, o, film, noise, phase_white, timing, None)
     }
 
     /// `synthesize` with its stages. Given `durations`, the frames take them in place of the predicted ones, so that the
@@ -269,7 +293,18 @@ impl<'a> Model<'a> {
                   durations: Option<&[usize]>) -> Result<(Output, Stages), String> {
         let mut stages = Stages::default();
         let timing = |predicted| Ok::<_, String>(durations.map_or(predicted, <[usize]>::to_vec));
-        let out = self.run(ids, stress, o, noise, phase_white, timing, Some(&mut stages))?;
+        let out = self.run(ids, stress, o, None, noise, phase_white, timing, Some(&mut stages))?;
+        Ok((out, stages))
+    }
+
+    /// `stages` with an optional FiLM voice adapter applied over the frozen trunk.
+    #[allow(clippy::too_many_arguments)]
+    pub fn stages_with_film(&self, ids: &[usize], stress: &[usize], o: &Options, film: Option<&FilmAdapter>,
+                            noise: Option<&[f32]>, phase_white: Option<&[f32]>,
+                            durations: Option<&[usize]>) -> Result<(Output, Stages), String> {
+        let mut stages = Stages::default();
+        let timing = |predicted| Ok::<_, String>(durations.map_or(predicted, <[usize]>::to_vec));
+        let out = self.run(ids, stress, o, film, noise, phase_white, timing, Some(&mut stages))?;
         Ok((out, stages))
     }
 
@@ -277,11 +312,16 @@ impl<'a> Model<'a> {
     // (2026-11-24).
     #[allow(clippy::too_many_arguments)]
     #[inline(always)]
-    fn run<E: From<String>>(&self, ids: &[usize], stress: &[usize], o: &Options, noise: Option<&[f32]>, phase_white: Option<&[f32]>,
+    fn run<E: From<String>>(&self, ids: &[usize], stress: &[usize], o: &Options, film: Option<&FilmAdapter>,
+                            noise: Option<&[f32]>, phase_white: Option<&[f32]>,
                             timing: impl FnOnce(Vec<usize>) -> Result<Vec<usize>, E>, record: Option<&mut Stages>) -> Result<Output, E> {
         let c = &self.config;
+        if let Some(f) = film {
+            f.validate_against(c)?;
+        }
+        let effective_voice = film.map_or(o.voice, |f| f.anchor_voice);
         let (n, channels) = (ids.len(), c.channels);
-        if n == 0 || n > c.max_tokens || stress.len() != n || o.voice >= self.voices() {
+        if n == 0 || n > c.max_tokens || stress.len() != n || effective_voice >= self.voices() {
             return Err(String::from("expected 1 to max_tokens ids, as many pitch marks, and a known voice").into());
         }
         if ids.iter().any(|&i| i >= c.symbols.len()) || stress.iter().any(|&s| s >= c.pitch_values) {
@@ -292,7 +332,12 @@ impl<'a> Model<'a> {
         }
         let mut x = vec![0f32; n * channels];
         let (mut token, mut pitch, mut voice) = (vec![0f32; channels], vec![0f32; channels], vec![0f32; channels]);
-        self.voices.values(o.voice * channels, channels, &mut voice);
+        self.voices.values(effective_voice * channels, channels, &mut voice);
+        if let Some(f) = film {
+            for (v, d) in voice.iter_mut().zip(&f.token_voice_delta) {
+                *v += *d;
+            }
+        }
         for t in 0..n {
             self.tokens.values(ids[t] * channels, channels, &mut token);
             self.stress.values(stress[t] * channels, channels, &mut pitch);
@@ -300,8 +345,14 @@ impl<'a> Model<'a> {
                 x[t * channels + i] = token[i] + pitch[i] + voice[i];
             }
         }
-        let hidden = self.stack(&self.encoder, x, n);
-        let predicted = self.predict_durations(&hidden, n);
+        let hidden = self.stack(
+            &self.encoder,
+            x,
+            n,
+            film.map(|f| f.encoder_films.as_slice()),
+            film.and_then(|f| f.encoder_lr.as_deref()),
+        );
+        let predicted = self.predict_durations(&hidden, n, film);
         let durations = timing(self.durations(&predicted, ids, o.speed))?;
         if durations.len() != n {
             return Err(String::from("expected a duration for each token").into());
@@ -322,15 +373,36 @@ impl<'a> Model<'a> {
         }
         let mut x = self.frame_position.apply(&place, frames);
         let mut frame_voice = vec![0f32; channels];
-        self.frame_voices.values(o.voice * channels, channels, &mut frame_voice);
+        self.frame_voices.values(effective_voice * channels, channels, &mut frame_voice);
+        if let Some(f) = film {
+            for (v, d) in frame_voice.iter_mut().zip(&f.frame_voice_delta) {
+                *v += *d;
+            }
+        }
         for t in 0..frames {
             for i in 0..channels {
                 x[t * channels + i] += hidden[owner[t] * channels + i] + frame_voice[i];
             }
         }
         // Each frame's log(F0 / reference), voicing and energy.
-        let melody = self.stack(&self.prosody_stack, x, frames);
+        let mut melody = self.stack(
+            &self.prosody_stack,
+            x,
+            frames,
+            film.map(|f| f.prosody_films.as_slice()),
+            film.and_then(|f| f.prosody_lr.as_deref()),
+        );
+        if let Some(f) = film {
+            f.prosody_out_film.apply_in_place(&mut melody, frames);
+        }
         let mut prosody = self.prosody_head.apply(&melody, frames);
+        if let Some(f) = film {
+            for row in prosody.chunks_exact_mut(3) {
+                row[0] += f.prosody_head_bias[0];
+                row[1] += f.prosody_head_bias[1];
+                row[2] += f.prosody_head_bias[2];
+            }
+        }
         for t in 0..frames {
             if c.vowels[ids[owner[t]]] {
                 prosody[3 * t + 1] = prosody[3 * t + 1].max(2.0);
@@ -347,11 +419,23 @@ impl<'a> Model<'a> {
                                                          prosody[3 * t + 2].clamp(-4.5, 3.0)]).collect();
         let f0: Vec<f32> = (0..frames).map(|t| (c.pitch_reference * (prosody[3 * t] + o.pitch_shift).exp()).clamp(c.f0_min, c.f0_max)).collect();
         let mut x = self.prosody_projection.apply(&told, frames);
+        if let Some(f) = film {
+            f.prosody_proj_film.apply_in_place(&mut x, frames);
+        }
         for (a, b) in x.iter_mut().zip(&melody) {
             *a += b;
         }
-        let acoustic = self.stack(&self.acoustic_stack, x, frames);
-        let mut audio = self.vocode(&acoustic, &f0, o, noise, phase_white)?;
+        let mut acoustic = self.stack(
+            &self.acoustic_stack,
+            x,
+            frames,
+            film.map(|f| f.acoustic_films.as_slice()),
+            film.and_then(|f| f.acoustic_lr.as_deref()),
+        );
+        if let Some(f) = film {
+            f.acoustic_out_film.apply_in_place(&mut acoustic, frames);
+        }
+        let mut audio = self.vocode(&acoustic, &f0, o, effective_voice, film, noise, phase_white)?;
         let lead = if c.edges[ids[0]] { durations[0] } else { 0 };
         let trail = if c.edges[ids[n - 1]] { durations[n - 1] } else { 0 };
         edge_gain(&mut audio, lead, trail, c.hop);
@@ -362,7 +446,7 @@ impl<'a> Model<'a> {
     }
 
     /// The duration predictor's output for each token: log(1 + frames) and the logit of a pause's presence.
-    fn predict_durations(&self, hidden: &[f32], n: usize) -> Vec<f32> {
+    fn predict_durations(&self, hidden: &[f32], n: usize, film: Option<&FilmAdapter>) -> Vec<f32> {
         let (conv1, norm1, conv2, norm2, out) = &self.duration;
         let mut d = convolve(hidden, &kernels(&conv1.w, conv1.outputs, TAPS, conv1.inputs), conv1.b, n, conv1.inputs, conv1.outputs, TAPS);
         gelu(&mut d);
@@ -370,7 +454,17 @@ impl<'a> Model<'a> {
         let mut d = convolve(&d, &kernels(&conv2.w, conv2.outputs, TAPS, conv2.inputs), conv2.b, n, conv2.inputs, conv2.outputs, TAPS);
         gelu(&mut d);
         layer_norm(&mut d, norm2.w, norm2.b);
-        out.apply(&d, n)
+        if let Some(f) = film {
+            f.duration_film.apply_in_place(&mut d, n);
+        }
+        let mut y = out.apply(&d, n);
+        if let Some(f) = film {
+            for row in y.chunks_exact_mut(2) {
+                row[0] += f.duration_bias[0];
+                row[1] += f.duration_bias[1];
+            }
+        }
+        y
     }
 
     /// The frames of each token. A token that is neither a phone nor an edge is dropped unless the model keeps it.
@@ -383,15 +477,35 @@ impl<'a> Model<'a> {
     }
 
     /// The source-filter head: a pulse train through each frame's harmonic filter, plus noise through its noise filter.
-    fn vocode(&self, acoustic: &[f32], f0: &[f32], o: &Options, noise: Option<&[f32]>, phase_white: Option<&[f32]>) -> Result<Vec<f32>, String> {
+    #[allow(clippy::too_many_arguments)]
+    fn vocode(&self, acoustic: &[f32], f0: &[f32], o: &Options, effective_voice: usize, film: Option<&FilmAdapter>,
+              noise: Option<&[f32]>, phase_white: Option<&[f32]>) -> Result<Vec<f32>, String> {
         let c = &self.config;
         let frames = f0.len();
         let samples = frames * c.hop;
-        let h = self.harmonic.apply(acoustic, frames);
+        let acoustic_owned;
+        let acoustic_in = match film {
+            Some(f) => {
+                acoustic_owned = f.vocoder_in_film.apply(acoustic, frames);
+                acoustic_owned.as_slice()
+            }
+            None => acoustic,
+        };
+        let mut h = self.harmonic.apply(acoustic_in, frames);
+        if let Some(f) = film {
+            for row in h.chunks_exact_mut(self.harmonic.outputs) {
+                for (a, &b) in row.iter_mut().zip(&f.harmonic_bias) {
+                    *a += b;
+                }
+            }
+            if let Some(lr) = &f.harmonic_lr {
+                lr.add_to(acoustic_in, frames, &mut h);
+            }
+        }
         let (hw, h_steps, split) = (self.harmonic.outputs, c.hop / c.synth_hop, c.cep_causal + c.cep_anti);
         let lifter = |i: usize| if i == 0 { 2.0 } else { 1.0 / (1.0 + i as f32 / 4.0) };
         let harmonic_frames = h_steps * frames + 3;
-        let field = match c.phase_noise.get(o.voice).copied().filter(|depth| *depth > 0.0) {
+        let field = match c.phase_noise.get(effective_voice).copied().filter(|depth| *depth > 0.0) {
             Some(depth) => {
                 let bins = c.synth_fft / 2 + 1;
                 let rows = harmonic_frames + 2 * c.phase_smooth;
@@ -419,7 +533,17 @@ impl<'a> Model<'a> {
             }
             cepstrum[0] += h[here * hw + split + sub % h_steps];
         }, rotate.as_ref().map(|r| r as &dyn Fn(usize, usize) -> f32));
-        let g = self.noise.apply(acoustic, frames);
+        let mut g = self.noise.apply(acoustic_in, frames);
+        if let Some(f) = film {
+            for row in g.chunks_exact_mut(self.noise.outputs) {
+                for (a, &b) in row.iter_mut().zip(&f.noise_bias) {
+                    *a += b;
+                }
+            }
+            if let Some(lr) = &f.noise_lr {
+                lr.add_to(acoustic_in, frames, &mut g);
+            }
+        }
         let (gw, g_steps) = (self.noise.outputs, c.hop / c.noise_hop);
         let generated;
         let noise = match noise {

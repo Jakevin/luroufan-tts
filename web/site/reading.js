@@ -1,9 +1,11 @@
 // Turns what the frontend gives for a sentence into the characters the page shows, each with its pinyin and its frames.
 
 const MARKS = { a: "āáǎà", e: "ēéěè", i: "īíǐì", o: "ōóǒò", u: "ūúǔù", ü: "ǖǘǚǜ" };
+const NON_PHONE = new Set(["<pad>", "<bos>", "<eos>", "<sp>", "<unk>", "#1", "#2", ",", ".", "?", "!", "—", "…"]);
 
 /** hang2 -> háng */
 export function marked(syllable) {
+  if (!syllable) return "";
   const tone = Number(syllable.at(-1));
   const letters = [...syllable.slice(0, -1).replace("v", "ü")];
   if (!(tone >= 1 && tone <= 4)) return letters.join("");
@@ -13,7 +15,7 @@ export function marked(syllable) {
   return letters.join("");
 }
 
-/** The cells of a sentence: {text, pinyin: [...], tokens: [first, last + 1]}. Text read as several syllables is one cell. */
+/** The cells of a sentence: {text, pinyin: [...], isPhone, tokens: [first, last + 1]}. Text read as several syllables is one cell. */
 export function cells(text, { symbols, tones, pinyin, symbol_spans: spans }) {
   const out = [];
   let syllable = 0, previous = null;
@@ -23,9 +25,13 @@ export function cells(text, { symbols, tones, pinyin, symbol_spans: spans }) {
       continue;
     }
     const key = `${span.utf16_start}-${span.utf16_end}`;
-    if (key !== previous) out.push({ text: text.slice(span.utf16_start, span.utf16_end), pinyin: [], tokens: [out.length ? i : 0, i + 1] });
-    out.at(-1).tokens[1] = i + 1;
-    if (tones[i]) out.at(-1).pinyin.push(marked(pinyin[syllable++]));
+    if (key !== previous) out.push({ text: text.slice(span.utf16_start, span.utf16_end), pinyin: [], isPhone: false, tokens: [out.length ? i : 0, i + 1] });
+    const cell = out.at(-1);
+    cell.tokens[1] = i + 1;
+    if (!NON_PHONE.has(symbols[i])) cell.isPhone = true;
+    if (tones[i] >= 1 && tones[i] <= 5 && syllable < (pinyin?.length ?? 0)) {
+      cell.pinyin.push(marked(pinyin[syllable++]));
+    }
     previous = key;
   }
   if (out.length) out.at(-1).tokens[1] = symbols.length;
