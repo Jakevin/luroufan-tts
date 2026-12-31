@@ -14,6 +14,7 @@ fn main() -> Result<(), Box<dyn std::error::Error>> {
     let args: Vec<String> = std::env::args().collect();
     let mut yomi_path: Option<PathBuf> = None;
     let mut batch_jsonl = false;
+    let mut no_overrides = false;
     let mut text_arg: Option<String> = None;
 
     let mut i = 1;
@@ -24,6 +25,7 @@ fn main() -> Result<(), Box<dyn std::error::Error>> {
                 yomi_path = Some(PathBuf::from(args.get(i).ok_or("--yomi needs a path")?));
             }
             "--batch-jsonl" => batch_jsonl = true,
+            "--no-overrides" => no_overrides = true,
             "--text" => {
                 i += 1;
                 text_arg = Some(args.get(i).ok_or("--text needs a string")?.clone());
@@ -47,7 +49,7 @@ fn main() -> Result<(), Box<dyn std::error::Error>> {
                 continue;
             }
             let inp: InputLine = serde_json::from_str(&line)?;
-            let fo = fe.read_one(&inp.text);
+            let fo = fe.read_one_with_options(&inp.text, !no_overrides);
             serde_json::to_writer(&mut out, &fo)?;
             out.write_all(b"\n")?;
         }

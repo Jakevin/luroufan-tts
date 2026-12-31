@@ -957,5 +957,380 @@
         "wilcoxon_p_holm": 1.0
       }
     }
+  },
+  "yomi_baselines": {
+    "dict_opencc_pypinyin_jieba": {
+      "sentences": 42,
+      "hanzi": 862,
+      "brk_positions": 770,
+      "spurious_h2": 0,
+      "syl": {
+        "k": 828,
+        "n": 862,
+        "acc": 0.9606,
+        "ci95": [
+          0.9453,
+          0.9725
+        ]
+      },
+      "tone": {
+        "k": 766,
+        "n": 862,
+        "acc": 0.8886,
+        "ci95": [
+          0.8657,
+          0.9089
+        ]
+      },
+      "both": {
+        "k": 758,
+        "n": 862,
+        "acc": 0.8794,
+        "ci95": [
+          0.8557,
+          0.9003
+        ]
+      },
+      "brk": {
+        "k": 709,
+        "n": 770,
+        "acc": 0.9208,
+        "ci95": [
+          0.8994,
+          0.9389
+        ]
+      },
+      "sample_errors": [
+        {
+          "char": "期",
+          "gold": "qi2",
+          "pred": "qi1"
+        },
+        {
+          "char": "町",
+          "gold": "ding1",
+          "pred": "ting1"
+        },
+        {
+          "char": "和",
+          "gold": "han4",
+          "pred": "he2"
+        },
+        {
+          "char": "垃",
+          "gold": "le4",
+          "pred": "la1"
+        },
+        {
+          "char": "圾",
+          "gold": "se4",
+          "pred": "ji1"
+        },
+        {
+          "char": "究",
+          "gold": "jiu4",
+          "pred": "jiu1"
+        },
+        {
+          "char": "質",
+          "gold": "zhi2",
+          "pred": "zhi4"
+        },
+        {
+          "char": "企",
+          "gold": "qi4",
+          "pred": "qi3"
+        },
+        {
+          "char": "期",
+          "gold": "qi2",
+          "pred": "qi1"
+        },
+        {
+          "char": "很",
+          "gold": "hen2",
+          "pred": "hen3"
+        },
+        {
+          "char": "很",
+          "gold": "hen2",
+          "pred": "hen3"
+        },
+        {
+          "char": "期",
+          "gold": "qi2",
+          "pred": "qi1"
+        },
+        {
+          "char": "網",
+          "gold": "wang2",
+          "pred": "wang3"
+        },
+        {
+          "char": "儲",
+          "gold": "chu2",
+          "pred": "chu3"
+        },
+        {
+          "char": "擊",
+          "gold": "ji2",
+          "pred": "ji1"
+        }
+      ]
+    },
+    "yomi_q4_1_no_overrides": {
+      "sentences": 42,
+      "hanzi": 862,
+      "brk_positions": 770,
+      "spurious_h2": 0,
+      "syl": {
+        "k": 854,
+        "n": 862,
+        "acc": 0.9907,
+        "ci95": [
+          0.9818,
+          0.996
+        ]
+      },
+      "tone": {
+        "k": 847,
+        "n": 862,
+        "acc": 0.9826,
+        "ci95": [
+          0.9715,
+          0.9902
+        ]
+      },
+      "both": {
+        "k": 847,
+        "n": 862,
+        "acc": 0.9826,
+        "ci95": [
+          0.9715,
+          0.9902
+        ]
+      },
+      "brk": {
+        "k": 726,
+        "n": 770,
+        "acc": 0.9429,
+        "ci95": [
+          0.924,
+          0.9582
+        ]
+      }
+    },
+    "yomi_q4_1_full_check": {
+      "sentences": 42,
+      "hanzi": 862,
+      "brk_positions": 770,
+      "spurious_h2": 0,
+      "syl": {
+        "k": 854,
+        "n": 862,
+        "acc": 0.9907,
+        "ci95": [
+          0.9818,
+          0.996
+        ]
+      },
+      "tone": {
+        "k": 847,
+        "n": 862,
+        "acc": 0.9826,
+        "ci95": [
+          0.9715,
+          0.9902
+        ]
+      },
+      "both": {
+        "k": 847,
+        "n": 862,
+        "acc": 0.9826,
+        "ci95": [
+          0.9715,
+          0.9902
+        ]
+      },
+      "brk": {
+        "k": 726,
+        "n": 770,
+        "acc": 0.9429,
+        "ci95": [
+          0.924,
+          0.9582
+        ]
+      }
+    }
+  },
+  "reviewer_ablations": {
+    "systems": {
+      "q2_qat400_pure": {
+        "path": "outputs/v3_1_q2exp/v3_1-q2_qat400_pure.gguf",
+        "bytes": 1708192,
+        "gz_bytes": 1639142,
+        "x_rt": 71.7,
+        "ev20_tw": 0.8887,
+        "rev10_tw": 0.9196,
+        "n30_mean": 0.899,
+        "n30_sd": 0.1454,
+        "n30_ci95": [
+          0.8447,
+          0.9533
+        ],
+        "rms": 0.1031,
+        "peak_max": 0.9045,
+        "clip_total": 0,
+        "flat_4.5_10k": 0.4795
+      },
+      "q2_qat400_nodistill": {
+        "path": "outputs/v3_1_q2exp/v3_1-q2_qat400_nodistill.gguf",
+        "bytes": 1699040,
+        "gz_bytes": 1635653,
+        "x_rt": 73.2,
+        "ev20_tw": 0.8975,
+        "rev10_tw": 0.9443,
+        "n30_mean": 0.9131,
+        "n30_sd": 0.1174,
+        "n30_ci95": [
+          0.8693,
+          0.9569
+        ],
+        "rms": 0.1048,
+        "peak_max": 0.8914,
+        "clip_total": 0,
+        "flat_4.5_10k": 0.4824
+      },
+      "fp32_teacher": {
+        "path": "runs/v3_girl_ft_v2/step_040500/model.safetensors",
+        "bytes": 18240756,
+        "gz_bytes": null,
+        "x_rt": null,
+        "ev20_tw": 0.8889,
+        "rev10_tw": 0.9236,
+        "n30_mean": 0.9005,
+        "n30_sd": 0.1351,
+        "n30_ci95": [
+          0.85,
+          0.9509
+        ],
+        "rms": 0.1091,
+        "peak_max": 0.8763,
+        "clip_total": 0,
+        "flat_4.5_10k": 0.4778
+      }
+    },
+    "paired_vs_q2_qat400_repacked": {
+      "q2_qat400_pure": {
+        "mean_diff": 0.0087,
+        "ci95": [
+          -0.0071,
+          0.0245
+        ],
+        "wins": 19,
+        "losses": 11,
+        "wilcoxon_p": 0.24494642950594425,
+        "tost_margin": 0.03,
+        "tost_p": 0.004929204325646589,
+        "tost_ci90": [
+          -0.0044,
+          0.0218
+        ]
+      },
+      "q2_qat400_nodistill": {
+        "mean_diff": -0.0054,
+        "ci95": [
+          -0.0198,
+          0.0091
+        ],
+        "wins": 16,
+        "losses": 14,
+        "wilcoxon_p": 1.0,
+        "tost_margin": 0.03,
+        "tost_p": 0.0007840834678688458,
+        "tost_ci90": [
+          -0.0174,
+          0.0066
+        ]
+      },
+      "fp32_teacher": {
+        "mean_diff": 0.0072,
+        "ci95": [
+          -0.0051,
+          0.0196
+        ],
+        "wins": 19,
+        "losses": 11,
+        "wilcoxon_p": 0.1459994912147522,
+        "tost_margin": 0.03,
+        "tost_p": 0.0003673463725004644,
+        "tost_ci90": [
+          -0.003,
+          0.0175
+        ]
+      }
+    },
+    "whisper_cer": {
+      "q2_qat400_pure": {
+        "corpus_cer_pct": 3.53,
+        "edits": 26,
+        "ref_chars": 737,
+        "pure_zh_n": 24,
+        "pure_zh_cer_pct": 2.35,
+        "pure_zh_edits": 13,
+        "pure_zh_chars": 553,
+        "utt_mean_pct": 3.34,
+        "utt_sd_pct": 6.32
+      },
+      "q2_qat400_nodistill": {
+        "corpus_cer_pct": 3.93,
+        "edits": 29,
+        "ref_chars": 737,
+        "pure_zh_n": 24,
+        "pure_zh_cer_pct": 2.89,
+        "pure_zh_edits": 16,
+        "pure_zh_chars": 553,
+        "utt_mean_pct": 3.78,
+        "utt_sd_pct": 6.48
+      },
+      "fp32_teacher": {
+        "corpus_cer_pct": 3.66,
+        "edits": 27,
+        "ref_chars": 737,
+        "pure_zh_n": 24,
+        "pure_zh_cer_pct": 2.89,
+        "pure_zh_edits": 16,
+        "pure_zh_chars": 553,
+        "utt_mean_pct": 3.56,
+        "utt_sd_pct": 6.0
+      }
+    },
+    "v3_girl_qat_nodistill_curve": [
+      {
+        "step": 0,
+        "val_mel": 0.8177,
+        "val_stft": 1.8975,
+        "val_pitch_st": 2.0411,
+        "val_voice": 0.9573
+      },
+      {
+        "step": 200,
+        "val_mel": 0.7934,
+        "val_stft": 1.8427,
+        "val_pitch_st": 2.0433,
+        "val_voice": 0.9621,
+        "d": 0.3644,
+        "adv": 0.4338
+      },
+      {
+        "step": 400,
+        "val_mel": 0.7951,
+        "val_stft": 1.8517,
+        "val_pitch_st": 2.0395,
+        "val_voice": 0.9629,
+        "d": 0.367,
+        "adv": 0.4332
+      }
+    ]
   }
 }

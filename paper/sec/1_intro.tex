@@ -11,16 +11,16 @@ We present \textbf{Luroufan-TTS}~v3.1, an end-to-end Taiwan Mandarin browser TTS
 
 \begin{figure*}[t]
   \centering
-  \includegraphics[width=0.75\textwidth]{figures/fig1_architecture.pdf}
+  \includegraphics[width=0.69\textwidth]{figures/fig1_architecture.pdf}
   \caption{Luroufan-TTS~v3.1 cuts first-visit browser payload by 24\% while keeping the runtime unmodified. (a) Pure \texttt{chibi-runtime} pipeline with budget-neutral repacking: 80.6~KiB reclaimed from \texttt{vocoder} (\texttt{q8}) and seven small weights (\texttt{f16}) upgrades the three most sensitive tensors to \texttt{Q4\_1}. (b) Raw and gzipped download footprint versus legacy v1 (4.36~MiB \texttt{relaxed}) and intermediate \texttt{Q2\_MIXED}.}
   \label{fig:arch}
 \end{figure*}
 
 Unlike \texttt{mili-tts}~\cite{militts_repo}, which starts from a Northern Mandarin AISHELL-3 base and ships a Simplified-first dictionary frontend, Luroufan-TTS trains both frontend and acoustic stack solely on Traditional Chinese Taiwan Mandarin data. Unlike default \texttt{chibi-tts}~\cite{chibitts_repo} exports that rely on uniform \texttt{Q4\_1} or \texttt{Q8\_0} precision, our \texttt{Q2\_QAT} GGUF fits strictly inside the \texttt{Q2\_LM} file ceiling while running on the unmodified \texttt{chibi-runtime} loader.
 
-On a matched 30-sentence WebAssembly cohort, our 1.62~MiB \texttt{Q2\_QAT} voice achieves 0.908 mean Taiwan accent probability with zero clipping and 2.71\% pure-Chinese Whisper CER~\cite{radford2023whisper}. It significantly outperforms the larger \texttt{Q2\_MIXED} model ($p_{\mathrm{Holm}} < 10^{-3}$) and is statistically equivalent to 4-bit \texttt{Q4\_1} within $\pm 0.03$ ($p_{\mathrm{TOST}} < 10^{-3}$). Our contributions are three:
+On a matched 30-sentence WebAssembly cohort, our 1.62~MiB \texttt{Q2\_QAT} voice achieves 0.908 mean Taiwan accent probability with zero clipping and 3.66\% all-sentence / 2.71\% pure-Chinese Whisper CER~\cite{radford2023whisper}. It significantly outperforms the larger \texttt{Q2\_MIXED} model ($p_{\mathrm{Holm}} < 10^{-3}$) and is statistically equivalent to both 4-bit \texttt{Q4\_1} and the FP32 teacher within $\pm 0.03$ ($p_{\mathrm{TOST}} < 10^{-3}$). Our contributions are three:
 \begin{itemize}
   \item A pure-Rust Traditional Chinese neural frontend (\texttt{luroufan-yomi}~v2.1) achieving 98.26\% joint syllable-and-tone accuracy on hard Taiwan sentences with lossless \texttt{q4\_1} quantization (Sec.~\ref{sec:exp_frontend}).
-  \item A from-scratch 50-speaker Taiwan Mandarin acoustic pipeline whose high-LR GAN calibration eliminates robotic buzz and clipping across all WebAssembly quantization tiers (Sec.~\ref{sec:method_gan}, \ref{sec:exp_ablation}).
+  \item A from-scratch 50-speaker Taiwan Mandarin acoustic pipeline whose high-LR GAN calibration eliminates robotic buzz and clipping across all PTQ tiers and the deployed step-400 \texttt{Q2\_QAT} model (Sec.~\ref{sec:method_gan}, \ref{sec:exp_ablation}).
   \item A zero-runtime-change budget-neutral \texttt{Q2\_QAT} compression recipe matching 4-bit \texttt{Q4\_1} quality at 45.2\% smaller acoustic model size inside a 3.32~MiB browser download (Sec.~\ref{sec:method_q2}, \ref{sec:exp_ablation}).
 \end{itemize}

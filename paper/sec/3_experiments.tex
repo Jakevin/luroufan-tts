@@ -6,30 +6,31 @@ All acoustic evaluations run through the exact production \texttt{chibi-runtime}
 \subsection{Frontend Accuracy and Browser Payload}
 \label{sec:exp_frontend}
 
-Luroufan-yomi~v2.1 achieves lossless 4-bit compression while eliminating all dictionary dependencies (Table~\ref{tab:frontend}). On 42 hard Taiwan test sentences (862 Hanzi characters, 770 internal prosodic break positions), \texttt{q4\_1} (1.39~MiB) matches \texttt{q8\_0} (2.28~MiB) identically on every metric: 99.07\% syllable accuracy, 98.26\% joint syllable-and-tone accuracy, 94.29\% break accuracy, and zero spurious \texttt{\#2} pauses. Replacing the legacy \texttt{mili-tts} frontend and runtime cuts the \texttt{relaxed} WebAssembly binary from 1.76~MiB (1,845,761~B) to 0.32~MiB (332,453~B), an 82.0\% reduction, lowering total first-visit download from 4.36~MiB (4,568,929~B) to 3.32~MiB raw (3.02~MiB gzip; 23.7\% reduction).
+Luroufan-yomi~v2.1 achieves lossless 4-bit compression while substantially outperforming a standard Simplified-Chinese dictionary baseline (Table~\ref{tab:frontend}). On 42 hard Taiwan test sentences (862 Hanzi characters, 770 internal prosodic break positions), \texttt{OpenCC}+\texttt{pypinyin}+\texttt{jieba} reaches only 87.94\% joint syllable-and-tone accuracy (758/862), failing on Taiwan lexical readings and third-tone sandhi (e.g., \textit{le4~se4}, \textit{xing1~qi2}, \textit{yan2~jiu4}, \textit{han4}, \textit{qi4}). Our 1.39~MiB \texttt{q4\_1} RoPE Transformer achieves 98.26\% joint accuracy (+10.32~pp) and 94.29\% break accuracy (+2.21~pp) identically with and without deterministic phrase overrides, confirming that the neural model itself learns Taiwan readings and matches \texttt{q8\_0} (2.28~MiB) with zero spurious \texttt{\#2} pauses. Replacing the legacy \texttt{mili-tts} frontend and runtime cuts the \texttt{relaxed} WebAssembly binary from 1.76~MiB (1,845,761~B) to 0.32~MiB (332,453~B), an 82.0\% reduction, lowering total first-visit download from 4.36~MiB (4,568,929~B) to 3.32~MiB raw (3.02~MiB gzip; 23.7\% reduction).
 
 \begin{table}[t]
 \centering
-\caption{Frontend evaluation (\texttt{luroufan-yomi}~v2.1, 42 hard Taiwan sentences, Clopper--Pearson 95\% CIs) and browser payload breakdown.}
+\caption{Frontend evaluation (42 hard Taiwan sentences, 862 Hanzi, 770 internal breaks) and browser payload breakdown.}
 \label{tab:frontend}
 \resizebox{\columnwidth}{!}{%
-\begin{tabular}{@{}lcc@{}}
+\begin{tabular}{@{}lcccc@{}}
 \toprule
-Frontend Metric (Test Set) & \texttt{q8\_0} (2.28 MiB) & \texttt{q4\_1} (1.39 MiB, web) \\
+Frontend Metric (Test Set) & Dict.\ Base$^*$ & \texttt{q4\_1} (no ov.) & \texttt{q8\_0} (2.28 MiB) & \texttt{q4\_1} (1.39 MiB) \\
 \midrule
-Syllable acc. ($k{=}854/862$) & 99.07\% [98.18, 99.60] & 99.07\% [98.18, 99.60] \\
-Tone acc. ($k{=}847/862$) & 98.26\% [97.15, 99.02] & 98.26\% [97.15, 99.02] \\
-Joint syl+tone ($k{=}847/862$) & 98.26\% [97.15, 99.02] & 98.26\% [97.15, 99.02] \\
-Break acc. ($k{=}726/770$) & 94.29\% [92.40, 95.82] & 94.29\% [92.40, 95.82] \\
-Spurious \texttt{\#2} pauses & 0 & 0 \\
+Syllable acc. ($/862$) & 96.06\% & 99.07\% & 99.07\% & 99.07\% \\
+Tone acc. ($/862$) & 88.86\% & 98.26\% & 98.26\% & 98.26\% \\
+Joint syl+tone ($/862$) & 87.94\% & 98.26\% & 98.26\% & 98.26\% \\
+Break acc. ($/770$) & 92.08\% & 94.29\% & 94.29\% & 94.29\% \\
+Spurious \texttt{\#2} pauses & 0 & 0 & 0 & 0 \\
 \midrule
-Total Web Payload (\texttt{relaxed}) & Raw (MiB) & Gzip (MiB) \\
+\multicolumn{2}{@{}l}{Total Web Payload (\texttt{relaxed})} & \multicolumn{2}{c}{Raw (MiB / Bytes)} & Gzip (MiB / Bytes) \\
 \midrule
-\texttt{luroufan\_web.wasm} & 0.32 (324.7 KiB) & 0.15 (149.1 KiB) \\
-\texttt{luroufan-yomi-v2-q4\_1.gguf} & 1.39 (1,454,560 B) & 1.32 (1,379,544 B) \\
-\texttt{luroufan-girl-v3\_1-q2\_qat.gguf} & 1.62 (1,699,040 B) & 1.56 (1,635,658 B) \\
-\textbf{First-visit total} & \textbf{3.32 (3,486,053 B)} & \textbf{3.02 (3,167,884 B)} \\
+\multicolumn{2}{@{}l}{\texttt{luroufan\_web.wasm}} & \multicolumn{2}{c}{0.32 (324.7 KiB)} & 0.15 (149.1 KiB) \\
+\multicolumn{2}{@{}l}{\texttt{luroufan-yomi-v2-q4\_1.gguf}} & \multicolumn{2}{c}{1.39 (1,454,560 B)} & 1.32 (1,379,544 B) \\
+\multicolumn{2}{@{}l}{\texttt{luroufan-girl-v3\_1-q2\_qat.gguf}} & \multicolumn{2}{c}{1.62 (1,699,040 B)} & 1.56 (1,635,658 B) \\
+\multicolumn{2}{@{}l}{\textbf{First-visit total}} & \multicolumn{2}{c}{\textbf{3.32 (3,486,053 B)}} & \textbf{3.02 (3,167,884 B)} \\
 \bottomrule
+\multicolumn{5}{l}{\scriptsize $^*$Dict.\ Base: \texttt{OpenCC(t2s)} + \texttt{pypinyin} (\texttt{TONE3}) + \texttt{jieba}. \texttt{q4\_1} joint 95\% CI: [97.15, 99.02].}
 \end{tabular}%
 }
 \end{table}
@@ -54,14 +55,17 @@ v3 \texttt{Q2\_LM} (low-LR GAN) & 1,708,160 (1.63) & 1.56 & 0.801 & 0.858 & 0.82
 v3.1 \texttt{Q2\_LM} (PTQ baseline) & 1,708,160 (1.63) & 1.56 & 0.769 & 0.804 & 0.7804 [0.7000, 0.8608] & +0.1273 (29/1) & $2.24{\times}10^{-8}$ & 3.66 / 3.25\% & 0.89/0 & 0.4620 & 73.8$\times$ \\
 v3.1 \texttt{Q2} + \texttt{imatrix} (\#2 only) & 1,708,192 (1.63) & 1.56 & 0.803 & 0.825 & 0.8104 [0.7393, 0.8814] & --- & --- & 3.66 / 2.71\% & 0.85/0 & 0.4595 & 73.7$\times$ \\
 v3.1 \texttt{Q2} + \texttt{imatrix} + repack (\#2+\#3) & 1,699,040 (1.62) & 1.56 & 0.815 & 0.887 & 0.8388 [0.7848, 0.8929] & --- & --- & 3.12 / 2.71\% & 0.88/0 & 0.4678 & 74.8$\times$ \\
+v3.1 \texttt{Q2} QAT-400 pure (\#1+\#2) & 1,708,192 (1.63) & 1.56 & 0.889 & 0.920 & 0.8990 [0.8447, 0.9533] & --- & --- & 3.53 / 2.35\% & 0.90/0 & 0.4795 & 71.7$\times$ \\
+v3.1 \texttt{Q2} QAT-400 no-distill & 1,699,040 (1.62) & 1.56 & 0.898 & 0.944 & 0.9131 [0.8693, 0.9569] & --- & --- & 3.93 / 2.89\% & 0.89/0 & 0.4824 & 73.2$\times$ \\
 v3.1 \texttt{Q2} QAT-800 pure (\#1+\#2) & 1,708,192 (1.63) & 1.56 & 0.897 & 0.925 & 0.9065 [0.8586, 0.9544] & --- & --- & 3.53 / 2.71\% & 0.96/0 & 0.4760 & 73.6$\times$ \\
 \textbf{v3.1 \texttt{Q2\_QAT} step 400 (ours)} & \textbf{1,699,040 (1.62)} & \textbf{1.56} & \textbf{0.888} & \textbf{0.947} & \textbf{0.9077 [0.8548, 0.9606]} & \textbf{ref.} & \textbf{ref.} & \textbf{3.66 / 2.71\%} & \textbf{0.91/0} & \textbf{0.4883} & \textbf{76.0$\times$} \\
 v3.1 \texttt{Q2\_QAT} step 800 (repacked) & 1,699,040 (1.62) & 1.56 & 0.885 & 0.947 & 0.9055 [0.8505, 0.9606] & --- & --- & 3.39 / 2.53\% & 0.99/1 & 0.4868 & 75.9$\times$ \\
 \midrule
 v3.1 \texttt{Q2\_MIXED} (2.26 MiB ref.) & 2,365,280 (2.26) & 2.18 & 0.851 & 0.897 & 0.8667 [0.8065, 0.9268] & +0.0411 (26/4) & $1.26{\times}10^{-4}$ & 3.26 / 2.53\% & 0.81/0 & 0.4653 & 83.9$\times$ \\
 v3.1 \texttt{Q4\_1} (2.96 MiB 4-bit ref.) & 3,102,560 (2.96) & 2.88 & 0.890 & 0.924 & 0.9015 [0.8531, 0.9500] & +0.0062 (19/11) & $p_{\mathrm{TOST}}{=}5.19{\times}10^{-4}$ & 3.39 / 2.71\% & 0.85/0 & 0.4791 & 91.2$\times$ \\
+v3.1 FP32 Teacher (\texttt{step\_040500})$^\ddagger$ & 18,240,756 (17.4) & --- & 0.889 & 0.924 & 0.9005 [0.8500, 0.9509] & +0.0072 (19/11) & $p_{\mathrm{TOST}}{=}3.67{\times}10^{-4}$ & 3.66 / 2.89\% & 0.88/0 & 0.4778 & --- \\
 \bottomrule
-\multicolumn{12}{l}{\scriptsize $^\dagger$Legacy v1 voice is paired with the same \texttt{luroufan-yomi}~v2.1 frontend to isolate acoustic model differences. ``---'' marks intermediate ablations outside the $m{=}5$ Holm--Bonferroni family.}\\
+\multicolumn{12}{l}{\scriptsize $^\dagger$Legacy v1 voice paired with \texttt{luroufan-yomi}~v2.1. $^\ddagger$PyTorch FP32 reference (\texttt{model.safetensors}), outside the $m{=}5$ WASM Holm family; ``---'' marks additional ablations.}\\
 \multicolumn{12}{l}{\scriptsize CER: Whisper \texttt{large-v3-turbo} (All: $N{=}30$ / 737 chars; ZH: 24 pure-Chinese sents / 553 chars); all pairwise CER diffs vs.\ ours have $p_{\mathrm{Holm}}\ge 0.54$. Speed: Node.js V8 WASM on Apple M4 Pro.}\\
 \multicolumn{12}{l}{\scriptsize $p_{\mathrm{Holm}}$: two-sided exact Wilcoxon signed-rank on accent probability ($m{=}5$). $p_{\mathrm{TOST}}$: paired equivalence vs.\ \texttt{Q4\_1} at margin $\pm 0.03$ (90\% CI $[-0.0049, +0.0173]$).}
 \end{tabular}%
@@ -70,13 +74,13 @@ v3.1 \texttt{Q4\_1} (2.96 MiB 4-bit ref.) & 3,102,560 (2.96) & 2.88 & 0.890 & 0.
 
 \begin{figure*}[t]
   \centering
-  \includegraphics[width=0.71\textwidth]{figures/fig2_ablation_and_training.pdf}
+  \includegraphics[width=0.64\textwidth]{figures/fig2_ablation_and_training.pdf}
   \caption{Budget-neutral \texttt{Q2\_QAT} matches 4-bit \texttt{Q4\_1} quality at 45.2\% smaller model size. (a) Size-quality Pareto frontier on the matched $N{=}30$ WASM \texttt{relaxed} cohort (95\% $t$-CIs; shaded band shows $\pm 0.03$ equivalence around \texttt{Q4\_1}). (b) High-LR GAN calibration moves discriminator loss into the mature band (0.34--0.38). (c) Straight-through 2-bit QAT recovers validation mel L1 from 0.818 to 0.793 in 400 steps.}
   \label{fig:ablation}
 \end{figure*}
 
 \paragraph{Effect of high-LR GAN calibration.}
-Compared to the under-trained v3 export ($d{=}0.478$, spectral flatness 0.4191, clipping present), high-LR GAN calibration raises \texttt{Q2\_LM} flatness to 0.4620 and \texttt{Q4\_1} flatness to 0.4791 while eliminating clipping entirely across all three PTQ tiers. Direct listening confirms the metallic harmonic buzz is gone.
+Compared to the under-trained v3 export ($d{=}0.478$, spectral flatness 0.4191, clipping present), high-LR GAN calibration raises \texttt{Q2\_LM} flatness to 0.4620 and \texttt{Q4\_1} flatness to 0.4791 while eliminating clipping across all three v3.1 PTQ tiers and the deployed step-400 \texttt{Q2\_QAT} export. Because naive PTQ \texttt{Q2\_LM} scores slightly lower after GAN calibration (0.7804 vs.\ 0.8201), the +0.0876 gain over v3 \texttt{Q2\_LM} reflects the combined GAN+\texttt{Q2\_QAT} recipe, whereas +0.1273 over v3.1 \texttt{Q2\_LM} isolates compression on the identical checkpoint. Direct listening confirms the metallic harmonic buzz is gone.
 
 \paragraph{Additive ablation and intelligibility.}
-Each compression component contributes monotonically at equal or smaller file size: \texttt{imatrix} lifts $N{=}30$ accent mean from 0.7804 to 0.8104 (+0.0300); adding budget-neutral \texttt{q8}/\texttt{f16} repacking reaches 0.8388 (+0.0584, with \texttt{rev10} jumping +0.0834 while shrinking by 8.9~KiB); adding 400 steps of QAT and teacher distillation reaches \textbf{0.9077} (+0.1273 over PTQ \texttt{Q2\_LM}, $p_{\mathrm{Holm}} = 2.24\times10^{-8}$, 29/1 wins/losses). Step 400 beats step 800 on peak headroom (0.91 vs.\ 0.99), clipping (0 vs.\ 1), and validation mel L1 (0.7926 vs.\ 0.7937). Independent Whisper \texttt{large-v3-turbo} evaluation confirms that 2-bit compression introduces no intelligibility loss: \texttt{Q2\_QAT} achieves 2.71\% pure-Chinese CER (identical to 4-bit \texttt{Q4\_1} and legacy v1, with 26/30 exact utterance ties vs.\ \texttt{Q4\_1} and all pairwise CER $p_{\mathrm{Holm}}\ge 0.54$). Finally, \texttt{Q2\_QAT} (1.62~MiB) beats the 2.26~MiB \texttt{Q2\_MIXED} export by +0.0411 ($p_{\mathrm{Holm}} = 1.26\times10^{-4}$) and is statistically equivalent to 2.96~MiB \texttt{Q4\_1} ($\Delta{=}{+}0.0062$, 90\% CI $[-0.0049, +0.0173]$, $p_{\mathrm{TOST}} = 5.19\times10^{-4}$). All models synthesize at 73.4--91.2$\times$ real-time in Node.js V8 WebAssembly on Apple M4 Pro.
+At PTQ, \texttt{imatrix} lifts $N{=}30$ accent mean from 0.7804 to 0.8104 (+0.0300) and budget-neutral \texttt{q8}/\texttt{f16} repacking reaches 0.8388 (+0.0584, \texttt{rev10} +0.0834, $-$8.9~KiB). Adding 400-step QAT with teacher distillation reaches \textbf{0.9077} (+0.1273 over PTQ \texttt{Q2\_LM}, $p_{\mathrm{Holm}} = 2.24\times10^{-8}$, 29/1 wins/losses), beating step 800 on headroom (0.91 vs.\ 0.99), clipping (0 vs.\ 1), and validation mel L1 (0.7926 vs.\ 0.7937). Three targeted controls clarify each component: (i)~removing teacher distillation yields slightly worse validation mel L1 (0.7951 vs.\ 0.7926) and Whisper CER (3.93\%/2.89\% vs.\ 3.66\%/2.71\%) while remaining equivalent on accent probability (0.9131, $p_{\mathrm{TOST}}{=}7.84{\times}10^{-4}$); (ii)~unrepacked pure QAT-400 matches accent probability (0.8990, $p_{\mathrm{TOST}}{=}4.93{\times}10^{-3}$) and CER (3.53\%/2.35\%) but is 8.9~KiB larger and slower (71.7$\times$ vs.\ 76.0$\times$ RT); (iii)~against the unquantized 17.4~MiB FP32 teacher (\texttt{step\_040500}, 0.9005, CER 3.66\%/2.89\%), our 1.62~MiB \texttt{Q2\_QAT} voice achieves exact equivalence ($\Delta{=}{+}0.0072$, $p_{\mathrm{TOST}}{=}3.67{\times}10^{-4}$). Finally, \texttt{Q2\_QAT} beats \texttt{Q2\_MIXED} by +0.0411 ($p_{\mathrm{Holm}} = 1.26\times10^{-4}$) and matches 2.96~MiB \texttt{Q4\_1} ($\Delta{=}{+}0.0062$, $p_{\mathrm{TOST}} = 5.19\times10^{-4}$) with all pairwise Whisper CER $p_{\mathrm{Holm}}\ge 0.54$ at 71.7--91.2$\times$ real-time (Node.js V8, Apple M4 Pro).

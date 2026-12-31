@@ -123,6 +123,11 @@ impl LuroufanFrontend {
 
     /// Converts a single Traditional Chinese utterance into `zh-tw-1` symbols, tones, pinyin, and spans.
     pub fn read_one(&self, text: &str) -> FrontendOutput {
+        self.read_one_with_options(text, true)
+    }
+
+    /// Converts a single Traditional Chinese utterance with optional deterministic phrase overrides.
+    pub fn read_one_with_options(&self, text: &str, use_overrides: bool) -> FrontendOutput {
         let chunks = tn::normalize(text);
         if chunks.is_empty() {
             return FrontendOutput::empty();
@@ -142,7 +147,11 @@ impl LuroufanFrontend {
 
         let pred = self.yomi.predict(&flat);
         let base_syls = self.yomi.base_syllables();
-        let (overrides, break_overrides) = apply_phrase_overrides(&chars, base_syls);
+        let (overrides, break_overrides) = if use_overrides {
+            apply_phrase_overrides(&chars, base_syls)
+        } else {
+            (vec![None; chars.len()], vec![None; chars.len()])
+        };
 
         let mut symbols = Vec::with_capacity(chars.len() * 3 + 2);
         let mut tones = Vec::with_capacity(chars.len() * 3 + 2);
