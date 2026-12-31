@@ -3,7 +3,7 @@
 </p>
 
 <p align="center">
-  <strong>luroufan-tts v3.1</strong> — 100% 從頭訓練台灣國語純 <code>chibi-tts</code>／<code>chibi-runtime</code> 端側語音合成（總下載 <code>3.96 MiB</code>／gzip <code>3.64 MiB</code>，瀏覽器離線合成 24 kHz 語音）
+  <strong>luroufan-tts v3.1</strong> — 100% 從頭訓練台灣國語純 <code>chibi-tts</code>／<code>chibi-runtime</code> 端側語音合成（總下載僅 <code>3.32 MiB</code>／gzip <code>3.02 MiB</code>，瀏覽器離線合成 24 kHz 語音）
 </p>
 
 <p align="center">
@@ -28,21 +28,22 @@
 2. **v3.1 100% 純台灣語料從頭訓練聲學模型（高學習率 GAN 聲碼器）**
    - **Stage 1（50 講者台灣基底，`runs/v3_tw_base/` + `runs/v3_tw_base_gan/`）**：以 CV25 台灣口音 Top 50 乾淨講者（`36,740` 句 train / `794` 句 val / `399` 句 test，涵蓋 `1,152` 種音節×聲調組合，CC0-1.0）從頭訓練至 `step_028000`（`pred_mel=0.7708`, `d=0.4776`），再以全強度高學習率 GAN 聲碼器訓練 `28,000 → 40,000`（`lr=2.5e-4`, cosine decay, `crops=1`, `vocoder_crop_frames=96`），收斂至 **`d=0.4031`**, **`val_mel=0.7475`**, `val_stft=1.7099`, `pitch=1.971 ST`, `voice=94.61%`, `pause=97.09%`。
    - **Stage 2（`luroufan_girl` 專化，`runs/v3_girl_ft_v2/`）**：接續 `step_040000` 於 929 句女聲語料微調（`crops=2`），選用最佳里程碑 **`step_040500`**（`d=0.3720`, `adv=0.4267`, `fm=0.0598`, **`val_mel=0.7927`**, `voice=96.23%`, `pause=95.27%`, `ev20 tw_prob=0.8889`, `rev10 tw_prob=0.9236`, `peak_max=0.8763`, `clip=0`, `flat_4.5_10k=0.4778`）。
-   - **WASM `relaxed` 量化實測（`eval_tw_20.txt` 20 句，全檔位 0 削波）**：
-     - `luroufan-girl-v3_1-q2_lm.gguf`（`1.63 MiB` / gzip `1.56 MiB`）：`ev20 tw_prob=0.7686`, `flat_4.5_10k=0.4635`, `clip=0`, `74.2× RT`
-     - **`luroufan-girl-v3_1-q2_mixed.gguf`（`2.26 MiB` / gzip `2.18 MiB`，網頁預設）**：**`ev20 tw_prob=0.8513`**, `flat_4.5_10k=0.4686`, **`clip=0`**, **`84.1× RT`**
-     - `luroufan-girl-v3_1-q4_1.gguf`（`2.96 MiB` / gzip `2.88 MiB`）：**`ev20 tw_prob=0.8904`**, `flat_4.5_10k=0.4810`, `clip=0`, **`91.5× RT`**
+   - **WASM `relaxed` 量化實測（`eval_tw_20.txt` / `eval_tw_pronunciation_review.txt`，全檔位 0 削波）**：
+     - **`luroufan-girl-v3_1-q2_qat.gguf`（`1.62 MiB` / gzip `1.56 MiB`，網頁預設）**：經 `imatrix` + 零損 `q8`/`f16` 空間重配（升級 `tokens`、`prosody_stack.blocks.{0,1}.attention.qkv` 至 `Q4_1`）+ 400 步 2-bit QAT 與 FP32 老師蒸餾，`val_mel=0.7926`（追平 FP32 老師 `0.7927`）、**`ev20 tw_prob=0.8883`**, **`rev10 tw_prob=0.9466`**, `flat_4.5_10k=0.4883`, **`clip=0`**, **`76.0× RT`**（體積比 PTQ `Q2_LM` 小 9 KB，品質越級超越 `Q2_MIXED` 並追平/勝過 `Q4_1`）
+     - `luroufan-girl-v3_1-q2_lm.gguf`（`1.63 MiB` / gzip `1.56 MiB`，PTQ）：`ev20 tw_prob=0.7686`, `rev10 tw_prob=0.8039`, `flat_4.5_10k=0.4620`, `clip=0`, `73.8× RT`
+     - `luroufan-girl-v3_1-q2_mixed.gguf`（`2.26 MiB` / gzip `2.18 MiB`）：`ev20 tw_prob=0.8513`, `rev10 tw_prob=0.8973`, `flat_4.5_10k=0.4653`, `clip=0`, `83.9× RT`
+     - `luroufan-girl-v3_1-q4_1.gguf`（`2.96 MiB` / gzip `2.88 MiB`）：`ev20 tw_prob=0.8904`, `rev10 tw_prob=0.9238`, `flat_4.5_10k=0.4791`, `clip=0`, `91.2× RT`
      - `luroufan-girl-v3_1-q8_0.gguf`（`4.82 MiB` / gzip `4.68 MiB`）
 
-3. **WebAssembly 首次下載體積（較 v1 縮減 9%，音質與台灣口音大幅升級）**
+3. **WebAssembly 首次下載體積（較 v1 縮減 24%，且 1.62 MiB `Q2_QAT` 品質追平 `Q4_1`）**
 
 | 檔案 | v1 大小 (raw) | v3.1 大小 (raw) | v3.1 大小 (gzip) |
 | --- | ---: | ---: | ---: |
-| `luroufan_web.wasm` (`simd`) | `1.76 MiB` | **`321.8 KiB`** | **`149.6 KiB`** |
+| `luroufan_web.wasm` (`simd`) | `1.76 MiB` | **`321.8 KiB`** | **`148.0 KiB`** |
 | `luroufan_web.wasm` (`relaxed`) | `1.76 MiB` | **`324.7 KiB`** | **`149.1 KiB`** |
 | 前端神經模型 (`yomi`) | `0.97 MiB` | **`1.39 MiB`** (`v2.1 q4_1`) | **`1.32 MiB`** |
-| 台灣國語女聲 (`Q2_MIXED`) | `1.63 MiB` (`v1 q2_lm`) | **`2.26 MiB`** (`v3.1 q2_mixed`) | **`2.18 MiB`** |
-| **總計首次下載 (`relaxed`)** | `4.35 MiB` | **`3.96 MiB`** | **`3.64 MiB`** |
+| 台灣國語女聲 (`Q2_QAT`) | `1.63 MiB` (`v1 q2_lm`) | **`1.62 MiB`** (`v3.1 q2_qat`) | **`1.56 MiB`** |
+| **總計首次下載 (`relaxed`)** | `4.35 MiB` | **`3.32 MiB`** | **`3.02 MiB`** |
 
 ---
 
@@ -66,7 +67,7 @@ RUSTFLAGS="-D warnings" cargo test --workspace --release
 .venv/bin/pytest tests/ -v
 
 # 建置純 chibi WebAssembly 靜態網站至 web/dist/
-node web/build.mjs outputs/v2/luroufan-yomi-v2-q4_1.gguf outputs/v3_1/luroufan-girl-v3_1-q2_mixed.gguf
+node web/build.mjs outputs/v2/luroufan-yomi-v2-q4_1.gguf outputs/v3_1/luroufan-girl-v3_1-q2_qat.gguf
 ```
 
 ## 授權與致謝
