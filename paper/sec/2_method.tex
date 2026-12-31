@@ -1,0 +1,46 @@
+\section{Method}
+\label{sec:method}
+
+Luroufan-TTS connects two self-contained GGUF models inside an unmodified Rust-to-WebAssembly runtime (\texttt{chibi-runtime}): a Traditional Chinese frontend (\texttt{luroufan-yomi}~v2.1) and a 4.55M-parameter \texttt{chibi-tts} acoustic model with a neural source-filter vocoder. Both components use layout-2 GGUF quantization (\texttt{F32}, \texttt{F16}, \texttt{Q8\_0}, \texttt{Q4\_1}, and block-32 \texttt{Q2\_LM}).
+
+\subsection{Taiwan-Native Neural Frontend (\texttt{luroufan-yomi}~v2.1)}
+\label{sec:method_yomi}
+
+Standard Mandarin frontends rely on Simplified Chinese conversion plus large lexicon tables to resolve polyphonic characters. Instead, \texttt{luroufan-yomi}~v2.1 is a 2.15M-parameter 6-layer RoPE Transformer ($d{=}192$, 4 heads, $d_{\mathrm{ff}}{=}384$, embedding dim 64, character vocabulary 4,340) that reads Traditional Chinese characters directly and jointly predicts Taiwan syllable ID, lexical tone, and prosodic break (\texttt{\#1}; \texttt{\#2} is reserved strictly for comma-like list punctuation to prevent choppy mid-word pauses). We train the model on 55,453 Traditional Chinese sentences including 35,000 multi-word segmentation examples, attach a 31.2~KiB compressed BMP out-of-vocabulary fallback table, and apply deterministic overrides for high-frequency Taiwan terms (for example, \textit{le4~se4}, \textit{xing1~qi2}, \textit{yan2~jiu4}, \textit{han4}, and zero erhua). Quantizing to \texttt{q4\_1} yields a 1.39~MiB GGUF file that produces identical discrete outputs to \texttt{q8\_0} (2.28~MiB).
+
+\subsection{From-Scratch Taiwan Acoustic Base and High-LR GAN Calibration}
+\label{sec:method_gan}
+
+To eliminate Mainland prosodic priors, we construct a 100\% CC0-1.0 Taiwan Mandarin corpus from the top 50 speakers of Common Voice 25 zh-TW~\cite{ardila2020commonvoice,jacoblincool_cv25tw} (filtered by Taiwan accent probability $\ge 0.65$, voiced duration $\ge 1.0$~s, and alignment quality $\ge 0.5$), then force-align all utterances with the Montreal Forced Aligner~\cite{mcauliffe2017mfa}. The resulting split contains 36,740 training, 794 validation, and 399 test utterances covering 1,152 unique (initial, final, tone) triples.
+
+We train the 4.55M-parameter \texttt{chibi-tts} architecture (4-layer encoder, 2-layer prosody stack, 5-layer acoustic stack, $d{=}192$, source-filter vocoder) from random initialization for 28,000 steps. A naive adversarial tail starting at step 24,000 inside a 28,000-step cosine schedule initializes the multi-period and multi-resolution spectrogram discriminators~\cite{kong2020hifigan,yamamoto2020parallel} at a decayed learning rate ($4.4{\times}10^{-5} \to 3.0{\times}10^{-5}$), leaving discriminator loss stuck near random ($d{=}0.478$) and causing harmonic buzz and clipping.
+
+We resolve this mismatch by branching from step 28,000 with full-strength GAN calibration for 12,000 steps ($28\text{k} \to 40\text{k}$) at learning rate $2.5{\times}10^{-4}$ (300-step generator warmup, 1,000-step adversarial ramp, cosine decay to $3.75{\times}10^{-5}$, 96-frame vocoder crops, BF16 AMP on Apple M4 Pro MPS). Discriminator loss descends cleanly to $d{=}0.403$ while predicted validation mel L1 improves to 0.748 and STFT loss drops to 1.710. We then specialize the model to the target female speaker (\texttt{luroufan\_girl}, 929 training clips) for 2,000 steps at $1{\times}10^{-4}$ with \texttt{crops=2}. Milestone \texttt{step\_040500} achieves the strongest acoustic headroom ($d{=}0.372$, validation mel L1 $= 0.793$, voicing accuracy $= 96.23\%$, pause accuracy $= 95.27\%$, peak $\le 0.876$, zero clipping) and serves as both the FP32 teacher and quantization source.
+
+\subsection{Budget-Neutral 2-Bit Compression (\texttt{Q2\_QAT})}
+\label{sec:method_q2}
+
+Uniform block-32 \texttt{Q2\_LM} stores one FP16 scale $d$ and 32 two-bit codes indexing the optimal Gaussian Lloyd--Max codebook $\mathcal{C} = \{-1.5104, -0.4528, 0.4528, 1.5104\}$~\cite{lloyd1982least,max1960quantizing} (10 bytes per 32 weights, 2.5~bpw). The single-voice \texttt{luroufan\_girl} \texttt{Q2\_LM} GGUF occupies exactly $B = 1{,}708{,}160$ bytes (1.63~MiB). We upgrade quality inside this strict byte ceiling through three composable stages that require zero changes to \texttt{chibi-runtime}.
+
+\paragraph{1. Activation-weighted Lloyd--Max (\texttt{imatrix}).}
+Using 60 training utterances (zero evaluation leakage), we collect diagonal input activation importance $s_j = \frac{1}{N}\sum_{n} x_{n,j}^2$ for each quantized linear and unfolded 3-tap convolution layer (and token frequency weights for \texttt{tokens.weight}). Normalizing and clamping weights $w_j = \mathrm{clip}(s_j / \bar{s}, 0.05, 20)$~\cite{lin2024awq}, we run six iterations of weighted Lloyd--Max updates for each block $b$:
+\begin{equation}
+  q_j = \arg\min_{c \in \mathcal{C}} |b_j - c \cdot d|, \qquad
+  d \leftarrow \mathrm{fp16}\!\left(\frac{\sum_j w_j b_j q_j}{\sum_j w_j q_j^2}\right).
+\end{equation}
+
+\paragraph{2. Zero-loss byte reclamation and 0/1 knapsack repacking.}
+Although the runtime keeps biases, layer norms, and depthwise kernels in FP32, it natively supports \texttt{Q8\_0} and \texttt{F16} for the two vocoder projections (\texttt{vocoder.harmonic}, \texttt{vocoder.noise}) and seven small weight tensors (\texttt{stress}, \texttt{voices}, \texttt{frame\_voices}, \texttt{frame\_position}, \texttt{prosody\_head}, \texttt{prosody\_projection}, \texttt{duration.out}). Converting these yields 82,560 bytes of slack (dry size 1,625,600~B) with negligible validation change ($\Delta(\text{mel} + 0.5\,\text{STFT}) = +0.00018$). We then measure single-tensor \texttt{q2\_imatrix} sensitivity $\Delta_i$ on 32 validation utterances across all 47 quantized tensors and solve a 0/1 knapsack problem:
+\begin{equation}
+  \max_{z_i \in \{0,1\}} \sum_{i=1}^{47} \Delta_i z_i
+  \quad\text{s.t.}\quad
+  \sum_{i=1}^{47} (c_i^{(4)} - c_i^{(2)}) z_i \le B_{\mathrm{slack}},
+\end{equation}
+where $c_i^{(4)} - c_i^{(2)}$ is the exact aligned byte cost to promote tensor $i$ from \texttt{Q2\_LM} to \texttt{Q4\_1}. The solver selects the three most sensitive tensors: \texttt{tokens.weight} ($\Delta{=}{+}0.0214$), \texttt{prosody\_stack.blocks.1.attention.qkv} ($+0.0073$), and \texttt{prosody\_stack.blocks.0.attention.qkv} ($+0.0072$), producing a 1,699,040-byte file (9.1~KB smaller than baseline \texttt{Q2\_LM}).
+
+\paragraph{3. Straight-through QAT with FP32 teacher distillation.}
+Starting from \texttt{step\_040500} (with mature discriminators retained), we parametrize all 47 quantized modules with exact straight-through fake quantization~\cite{bengio2013ste} (\texttt{FakeQ4\_1} on the 3 promoted tensors, 3-iteration \texttt{FakeQ2\_LM} on the remaining 44, transposing \texttt{duration.conv1/2} to match GGUF blocking). We train for 800 steps (lr $5{\times}10^{-5} \to 5{\times}10^{-6}$, cosine schedule, 80-step warmup, BF16 AMP, 18 minutes on M4 Pro MPS) with an FP32 teacher distillation term~\cite{hinton2015distilling} computed on the same ground-truth alignment:
+\begin{equation}
+  \mathcal{L}_{\mathrm{QAT}} = \mathcal{L}_{\mathrm{TTS}} + \lambda_t \mathcal{L}_{\mathrm{GAN}} + \frac{1}{2}\big(\|\mathbf{h}_s - \mathbf{h}_t\|_1 + \|\mathbf{p}_s - \mathbf{p}_t\|_1\big),
+\end{equation}
+where $\mathbf{h}$ denotes acoustic decoder features and $\mathbf{p}$ denotes predicted frame-level prosody (log-$F_0$, voicing, energy). Validation mel L1 with active fake quantization drops from 0.8180 (PTQ step 0) to 0.7926 at step 400, matching the FP32 teacher (0.7927).

@@ -1,0 +1,10 @@
+\section{Limitations and Future Work}
+\label{sec:limitations}
+
+We document four concrete limitations of the current release:
+\begin{itemize}
+  \item \textbf{Punctuation sparsity and flat expressive prosody.} Because Common Voice 25 consists mainly of short declarative reads, non-period punctuation is rare in the 50-speaker base (\texttt{.}~17,722, \texttt{,}~951, \texttt{?}~930, \texttt{!}~296, \texttt{---}/\texttt{\dots}~0) and nearly absent in the \texttt{luroufan\_girl} fine-tuning subset (\texttt{.}~437, \texttt{?}~10, \texttt{,}~7, \texttt{!}~3). Expressive intonation on questions, exclamations, and pauses therefore remains conservative. Future work should combine punctuation-aware replay sampling with explicit runtime prosody modulation (pre-boundary vowel lengthening, dynamic pause floors, and sentence-final $F_0$ contours).
+  \item \textbf{Automated accent proxy versus human MOS.} Our quantitative evaluation relies on Accent Detective probabilities, spectral flatness, and clipping checks rather than a blind human Mean Opinion Score (MOS) listening test. While direct listening confirmed the removal of robotic buzz and clearer \texttt{Q2\_QAT} timbre, formal perceptual testing across diverse listeners and mobile speakers remains needed.
+  \item \textbf{Single-speaker web deployment.} The published web model specializes to a single female voice (\texttt{luroufan\_girl}) to minimize browser download size. Extending the same \texttt{Q2\_QAT} recipe to multi-speaker Taiwan Mandarin voices and optional 4-bit compact architectures (for example, narrower \texttt{channels=128} distilled students that unlock native \texttt{Q4\_1} \texttt{relaxed-simd} speed) is a promising next step.
+  \item \textbf{Inference speed gap between \texttt{Q2\_LM} and \texttt{Q4\_1}.} Currently \texttt{chibi-runtime} uses integer-packed SIMD kernels only for \texttt{Q4\_1}, while expanding \texttt{Q2\_LM} blocks to float32 (76$\times$ vs.\ 91$\times$ RT). Adding a dedicated \texttt{Q2\_LM} integer lookup kernel would close this gap.
+\end{itemize}

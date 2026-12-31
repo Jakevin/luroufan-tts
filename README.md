@@ -10,6 +10,7 @@
   <a href="https://luroufan-tts.jakevin.uk/">線上試玩 (CDN)</a> ·
   <a href="https://jakevin.github.io/luroufan-tts/">GitHub Pages 鏡像</a> ·
   <a href="https://huggingface.co/Jakevin/luroufan-tts">Hugging Face 模型</a> ·
+  <a href="paper/luroufan_tts_workshop.pdf">Workshop Paper (PDF)</a> ·
   <a href="LICENSE">Apache-2.0</a>
 </p>
 
@@ -23,7 +24,7 @@
    - 2.15M 參數 6 層 RoPE Transformer（`emb=64`, `d=192`, `6L`, `heads=4`, `ff=384`, GELU，`char_vocab=4,340`），直接輸入繁體中文並預測台灣音節、聲調與韻律斷句（`#1`；`#2` 僅限 `、` / `：` 標點）。
    - 以 55,453 句台灣語料（含 35,000 句高頻詞斷句合成）訓練，`l_brk` 權重 `1.0`，搭配 `31.2 KiB` `oov_fallback.bin.zlib` 與台灣高頻詞覆寫。
    - 驗證集準確率（`runs/v2_yomi_v2/best.pt`）：`syl=99.80%`, `tone=99.36%`, `both=99.26%`, `brk=93.06%`。
-   - 測試集準確率（42 句難題，862 漢字，`q4_1` 與 `q8_0` 無損對齊）：`syl=99.07%`, `tone=98.26%`, **`both=98.26%`**, **`brk=94.90%`**, `spurious_#2=0`。
+   - 測試集準確率（42 句難題，862 漢字、770 內部斷句位置，`q4_1` 與 `q8_0` 無損對齊）：`syl=99.07%`（`854/862`）、`tone=98.26%`（`847/862`）、**`both=98.26%`**, **`brk=94.29%`**（`726/770`）, `spurious_#2=0`。
 
 2. **v3.1 100% 純台灣語料從頭訓練聲學模型（高學習率 GAN 聲碼器）**
    - **Stage 1（50 講者台灣基底，`runs/v3_tw_base/` + `runs/v3_tw_base_gan/`）**：以 CV25 台灣口音 Top 50 乾淨講者（`36,740` 句 train / `794` 句 val / `399` 句 test，涵蓋 `1,152` 種音節×聲調組合，CC0-1.0）從頭訓練至 `step_028000`（`pred_mel=0.7708`, `d=0.4776`），再以全強度高學習率 GAN 聲碼器訓練 `28,000 → 40,000`（`lr=2.5e-4`, cosine decay, `crops=1`, `vocoder_crop_frames=96`），收斂至 **`d=0.4031`**, **`val_mel=0.7475`**, `val_stft=1.7099`, `pitch=1.971 ST`, `voice=94.61%`, `pause=97.09%`。
@@ -68,6 +69,20 @@ RUSTFLAGS="-D warnings" cargo test --workspace --release
 
 # 建置純 chibi WebAssembly 靜態網站至 web/dist/
 node web/build.mjs outputs/v2/luroufan-yomi-v2-q4_1.gguf outputs/v3_1/luroufan-girl-v3_1-q2_qat.gguf
+```
+
+## 論文與引用 / Paper & Citation
+
+- **Workshop Paper (PDF, 5 pages incl. References)**: [paper/luroufan_tts_workshop.pdf](paper/luroufan_tts_workshop.pdf) · [Hugging Face 鏡像](https://huggingface.co/Jakevin/luroufan-tts/resolve/main/paper/luroufan_tts_workshop.pdf)
+- **可重現統計與圖表**：`paper/compute_exact_stats.py` → `paper/exact_stats.json` → `paper/make_figures.py` → `paper/figures/`
+
+```bibtex
+@misc{jakevin2026luroufantts,
+  author       = {Jakevin},
+  title        = {Luroufan-TTS: Browser-Native Taiwan Mandarin Speech Synthesis in 3.32 MiB via High-LR GAN Calibration and Budget-Neutral 2-Bit QAT},
+  year         = {2026},
+  howpublished = {\url{https://github.com/Jakevin/luroufan-tts}}
+}
 ```
 
 ## 授權與致謝

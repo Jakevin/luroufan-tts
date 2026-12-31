@@ -1,0 +1,54 @@
+\documentclass[10pt,twocolumn]{article}
+\usepackage[margin=0.56in,columnsep=0.20in]{geometry}
+\usepackage{iftex}
+\ifPDFTeX
+  \usepackage[utf8]{inputenc}
+  \usepackage[T1]{fontenc}
+  \usepackage{lmodern}
+\fi
+\usepackage{microtype}
+\usepackage{amsmath,amssymb}
+\usepackage{booktabs}
+\usepackage{graphicx}
+\usepackage{multirow}
+\usepackage[font=small,labelfont=bf]{caption}
+\usepackage{xcolor}
+\usepackage{xurl}
+\usepackage[colorlinks=true,linkcolor=blue!50!black,citecolor=blue!50!black,urlcolor=blue!50!black]{hyperref}
+
+\setlength{\tabcolsep}{3.8pt}
+\emergencystretch=1.6em
+\setlength{\textfloatsep}{8pt plus 2pt minus 2pt}
+\setlength{\dbltextfloatsep}{8pt plus 2pt minus 2pt}
+
+\title{\textbf{Luroufan-TTS: Browser-Native Taiwan Mandarin Speech Synthesis in 3.32~MiB via High-LR GAN Calibration and Budget-Neutral 2-Bit QAT}}
+
+\author{
+  Jakevin\\
+  \small Open-Source Release \quad
+  \href{https://luroufan-tts.jakevin.uk/}{Demo} $\cdot$
+  \href{https://github.com/Jakevin/luroufan-tts}{GitHub} $\cdot$
+  \href{https://huggingface.co/Jakevin/luroufan-tts}{Hugging Face}\\
+  \small \texttt{kevin5251984@gmail.com}
+}
+
+\date{December 2026}
+
+\begin{document}
+\maketitle
+
+\begin{abstract}
+\input{sec/0_abstract}
+\end{abstract}
+
+\input{sec/1_intro}
+\input{sec/2_method}
+\input{sec/3_experiments}
+\input{sec/4_limitations}
+\input{sec/5_conclusion}
+
+\footnotesize
+\bibliographystyle{plain}
+\bibliography{refs}
+
+\end{document}
