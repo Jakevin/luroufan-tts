@@ -30,7 +30,7 @@
    - **Stage 1（50 講者台灣基底，`runs/v3_tw_base/` + `runs/v3_tw_base_gan/`）**：以 CV25 台灣口音 Top 50 乾淨講者（`36,740` 句 train / `794` 句 val / `399` 句 test，涵蓋 `1,152` 種音節×聲調組合，CC0-1.0）從頭訓練至 `step_028000`（`pred_mel=0.7708`, `d=0.4776`），再以全強度高學習率 GAN 聲碼器訓練 `28,000 → 40,000`（`lr=2.5e-4`, cosine decay, `crops=1`, `vocoder_crop_frames=96`），收斂至 **`d=0.4031`**, **`val_mel=0.7475`**, `val_stft=1.7099`, `pitch=1.971 ST`, `voice=94.61%`, `pause=97.09%`。
    - **Stage 2（`luroufan_girl` 專化，`runs/v3_girl_ft_v2/`）**：接續 `step_040000` 於 929 句女聲語料微調（`crops=2`），選用最佳里程碑 **`step_040500`**（`d=0.3720`, `adv=0.4267`, `fm=0.0598`, **`val_mel=0.7927`**, `voice=96.23%`, `pause=95.27%`, `ev20 tw_prob=0.8889`, `rev10 tw_prob=0.9236`, `peak_max=0.8763`, `clip=0`, `flat_4.5_10k=0.4778`）。
    - **WASM `relaxed` 量化實測（`eval_tw_20.txt` / `eval_tw_pronunciation_review.txt`，全檔位 0 削波）**：
-     - **`luroufan-girl-v3_1-q2_qat.gguf`（`1.62 MiB` / gzip `1.56 MiB`，網頁預設）**：經 `imatrix` + 零損 `q8`/`f16` 空間重配（升級 `tokens`、`prosody_stack.blocks.{0,1}.attention.qkv` 至 `Q4_1`）+ 400 步 2-bit QAT 與 FP32 老師蒸餾，`val_mel=0.7926`（追平 FP32 老師 `0.7927`）、**`ev20 tw_prob=0.8883`**, **`rev10 tw_prob=0.9466`**, `flat_4.5_10k=0.4883`, **`clip=0`**, **`76.0× RT`**（體積比 PTQ `Q2_LM` 小 9 KB，品質越級超越 `Q2_MIXED` 並追平/勝過 `Q4_1`）
+     - **`luroufan-girl-v3_1-q2_qat.gguf`（`1.62 MiB` / gzip `1.56 MiB`，網頁預設）**：經 `imatrix` + 零損 `q8`/`f16` 空間重配（升級 `tokens`、`prosody_stack.blocks.{0,1}.attention.qkv` 至 `Q4_1`）+ 400 步 2-bit QAT 與 FP32 老師蒸餾，`val_mel=0.7926`（追平 FP32 老師 `0.7927`）、**`ev20=0.8883`**, **`rev10=0.9466`**, **`N=30=0.9077`**, Whisper `large-v3-turbo` 純中文 CER **`2.71%`**（與 4-bit `Q4_1` 相同，`p_Holm >= 0.54`）, `flat_4.5_10k=0.4883`, **`clip=0`**, **`76.0× RT`**（Node.js V8, Apple M4 Pro；體積比 PTQ `Q2_LM` 小 `8.9 KiB`，品質超越 `Q2_MIXED` 並統計等效 `Q4_1`）
      - `luroufan-girl-v3_1-q2_lm.gguf`（`1.63 MiB` / gzip `1.56 MiB`，PTQ）：`ev20 tw_prob=0.7686`, `rev10 tw_prob=0.8039`, `flat_4.5_10k=0.4620`, `clip=0`, `73.8× RT`
      - `luroufan-girl-v3_1-q2_mixed.gguf`（`2.26 MiB` / gzip `2.18 MiB`）：`ev20 tw_prob=0.8513`, `rev10 tw_prob=0.8973`, `flat_4.5_10k=0.4653`, `clip=0`, `83.9× RT`
      - `luroufan-girl-v3_1-q4_1.gguf`（`2.96 MiB` / gzip `2.88 MiB`）：`ev20 tw_prob=0.8904`, `rev10 tw_prob=0.9238`, `flat_4.5_10k=0.4791`, `clip=0`, `91.2× RT`
@@ -74,7 +74,7 @@ node web/build.mjs outputs/v2/luroufan-yomi-v2-q4_1.gguf outputs/v3_1/luroufan-g
 ## 論文與引用 / Paper & Citation
 
 - **Workshop Paper (PDF, 5 pages incl. References)**: [paper/luroufan_tts_workshop.pdf](paper/luroufan_tts_workshop.pdf) · [Hugging Face 鏡像](https://huggingface.co/Jakevin/luroufan-tts/resolve/main/paper/luroufan_tts_workshop.pdf)
-- **可重現統計與圖表**：`paper/compute_exact_stats.py` → `paper/exact_stats.json` → `paper/make_figures.py` → `paper/figures/`
+- **可重現統計與圖表**：`paper/compute_exact_stats.py` + `paper/eval_whisper_cer.py` → `paper/exact_stats.json` → `paper/make_figures.py` → `paper/figures/`
 
 ```bibtex
 @misc{jakevin2026luroufantts,

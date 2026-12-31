@@ -36,7 +36,7 @@ Although the runtime keeps biases, layer norms, and depthwise kernels in FP32, i
   \quad\text{s.t.}\quad
   \sum_{i=1}^{47} (c_i^{(4)} - c_i^{(2)}) z_i \le B_{\mathrm{slack}},
 \end{equation}
-where $c_i^{(4)} - c_i^{(2)}$ is the exact aligned byte cost to promote tensor $i$ from \texttt{Q2\_LM} to \texttt{Q4\_1}. The solver selects the three most sensitive tensors: \texttt{tokens.weight} ($\Delta{=}{+}0.0214$), \texttt{prosody\_stack.blocks.1.attention.qkv} ($+0.0073$), and \texttt{prosody\_stack.blocks.0.attention.qkv} ($+0.0072$), producing a 1,699,040-byte file (9.1~KB smaller than baseline \texttt{Q2\_LM}).
+where $c_i^{(4)} - c_i^{(2)}$ is the exact aligned byte cost to promote tensor $i$ from \texttt{Q2\_LM} to \texttt{Q4\_1}. The solver selects the three most sensitive tensors: \texttt{tokens.weight} ($\Delta{=}{+}0.0214$), \texttt{prosody\_stack.blocks.1.attention.qkv} ($+0.0073$), and \texttt{prosody\_stack.blocks.0.attention.qkv} ($+0.0072$), producing a 1,699,040-byte file (8.9~KiB smaller than baseline \texttt{Q2\_LM}).
 
 \paragraph{3. Straight-through QAT with FP32 teacher distillation.}
 Starting from \texttt{step\_040500} (with mature discriminators retained), we parametrize all 47 quantized modules with exact straight-through fake quantization~\cite{bengio2013ste} (\texttt{FakeQ4\_1} on the 3 promoted tensors, 3-iteration \texttt{FakeQ2\_LM} on the remaining 44, transposing \texttt{duration.conv1/2} to match GGUF blocking). We train for 800 steps (lr $5{\times}10^{-5} \to 5{\times}10^{-6}$, cosine schedule, 80-step warmup, BF16 AMP, 18 minutes on M4 Pro MPS) with an FP32 teacher distillation term~\cite{hinton2015distilling} computed on the same ground-truth alignment:

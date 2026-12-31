@@ -109,9 +109,10 @@ def make_fig1(stats: dict) -> None:
     ax2 = fig.add_subplot(gs[1])
     labels = ["v3.1 Q2_QAT\n(ours, web default)", "v3.1 Q2_MIXED\n(intermediate)", "v1 Legacy\n(mili-tts WASM)"]
     p = stats["payload"]
-    wasm = [p["wasm_relaxed"]["raw"] / 1048576, p["wasm_relaxed"]["raw"] / 1048576, 1.758]
-    yomi = [p["yomi_v2_1_q4_1"]["raw"] / 1048576, p["yomi_v2_1_q4_1"]["raw"] / 1048576, 0.968]
-    voice = [p["voice_v3_1_q2_qat"]["raw"] / 1048576, p["voice_v3_1_q2_mixed"]["raw"] / 1048576, 1.629]
+    v1 = p["v1_legacy_relaxed_total"]
+    wasm = [p["wasm_relaxed"]["raw"] / 1048576, p["wasm_relaxed"]["raw"] / 1048576, v1["wasm_relaxed"] / 1048576]
+    yomi = [p["yomi_v2_1_q4_1"]["raw"] / 1048576, p["yomi_v2_1_q4_1"]["raw"] / 1048576, v1["yomi_q2_lm"] / 1048576]
+    voice = [p["voice_v3_1_q2_qat"]["raw"] / 1048576, p["voice_v3_1_q2_mixed"]["raw"] / 1048576, v1["voice_q2_lm"] / 1048576]
 
     y = np.arange(len(labels))
     h = 0.56

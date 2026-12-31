@@ -368,11 +368,17 @@
     "web_v3_1_q2_mixed_relaxed_total": {
       "raw": 4152293,
       "gz": 3820747
+    },
+    "v1_legacy_relaxed_total": {
+      "wasm_relaxed": 1845761,
+      "yomi_q2_lm": 1015008,
+      "voice_q2_lm": 1708160,
+      "raw": 4568929
     }
   },
   "repack_plan": {
     "budget_bytes": 1708160,
-    "reclaim_bytes_saved": 120224,
+    "reclaim_bytes_saved": 82560,
     "dry_reclaim_bytes": 1625600,
     "extra_bytes": 82560,
     "used_upgrade_bytes": 73440,
@@ -751,6 +757,205 @@
       "peak_mean": 0.8712,
       "clip_total": 0,
       "flat_4.5_10k": 0.491
+    }
+  },
+  "whisper_cer": {
+    "model": "openai-whisper large-v3-turbo (cpu fp32, temperature=0.0)",
+    "normalization": "OpenCC t2s, lower, nt$/cm/kg/℃ mapped, ASCII digits -> Chinese digits, 两->二, 么->一, strip punct/whitespace",
+    "elapsed_s": 413.0,
+    "systems": {
+      "v1_q2_lm": {
+        "corpus_cer_pct": 3.39,
+        "edits": 25,
+        "ref_chars": 737,
+        "pure_zh_n": 24,
+        "pure_zh_cer_pct": 2.71,
+        "pure_zh_edits": 15,
+        "pure_zh_chars": 553,
+        "utt_mean_pct": 3.34,
+        "utt_sd_pct": 6.81,
+        "sample_hyps_ev0_ev1": [
+          "今天星期三我們一起去台北西門町逛街吃滷肉飯和鹹酥雞。",
+          "記得先把家裡的垃圾拿去丟掉不要堆在陽台旁邊。"
+        ]
+      },
+      "v3_q2_lm": {
+        "corpus_cer_pct": 3.53,
+        "edits": 26,
+        "ref_chars": 737,
+        "pure_zh_n": 24,
+        "pure_zh_cer_pct": 2.89,
+        "pure_zh_edits": 16,
+        "pure_zh_chars": 553,
+        "utt_mean_pct": 3.43,
+        "utt_sd_pct": 6.86,
+        "sample_hyps_ev0_ev1": [
+          "今天星期三,我們一起去台北西門町逛街吃滷肉飯和鹹酥雞。",
+          "記得先把家裡的垃圾拿去丟掉不要堆在陽台旁邊。"
+        ]
+      },
+      "base_q2_lm": {
+        "corpus_cer_pct": 3.66,
+        "edits": 27,
+        "ref_chars": 737,
+        "pure_zh_n": 24,
+        "pure_zh_cer_pct": 3.25,
+        "pure_zh_edits": 18,
+        "pure_zh_chars": 553,
+        "utt_mean_pct": 3.59,
+        "utt_sd_pct": 7.13,
+        "sample_hyps_ev0_ev1": [
+          "今天星期三我們一起去台北西門町逛街吃滷肉飯和鹹酥雞。",
+          "記得先把家裡的垃圾拿去丟掉不要堆在陽台旁邊。"
+        ]
+      },
+      "q2_imatrix": {
+        "corpus_cer_pct": 3.66,
+        "edits": 27,
+        "ref_chars": 737,
+        "pure_zh_n": 24,
+        "pure_zh_cer_pct": 2.71,
+        "pure_zh_edits": 15,
+        "pure_zh_chars": 553,
+        "utt_mean_pct": 3.52,
+        "utt_sd_pct": 6.94,
+        "sample_hyps_ev0_ev1": [
+          "今天星期三我們一起去台北西門町逛街吃滷肉飯和鹹酥雞。",
+          "記得先把家裡的垃圾拿去丟掉不要堆在陽台旁邊。"
+        ]
+      },
+      "q2_repacked": {
+        "corpus_cer_pct": 3.12,
+        "edits": 23,
+        "ref_chars": 737,
+        "pure_zh_n": 24,
+        "pure_zh_cer_pct": 2.71,
+        "pure_zh_edits": 15,
+        "pure_zh_chars": 553,
+        "utt_mean_pct": 3.12,
+        "utt_sd_pct": 5.68,
+        "sample_hyps_ev0_ev1": [
+          "今天星期三我們一起去台北西門町逛街吃滷肉飯和鹹酥雞。",
+          "記得先把家裡的垃圾拿去丟掉,不要堆在陽台旁邊。"
+        ]
+      },
+      "q2_qat800_pure": {
+        "corpus_cer_pct": 3.53,
+        "edits": 26,
+        "ref_chars": 737,
+        "pure_zh_n": 24,
+        "pure_zh_cer_pct": 2.71,
+        "pure_zh_edits": 15,
+        "pure_zh_chars": 553,
+        "utt_mean_pct": 3.4,
+        "utt_sd_pct": 6.59,
+        "sample_hyps_ev0_ev1": [
+          "今天星期三我們一起去台北西門町逛街吃滷肉飯和鹹酥雞。",
+          "記得先把家裡的垃圾拿去丟掉,不要堆在陽台旁邊。"
+        ]
+      },
+      "q2_qat400_repacked": {
+        "corpus_cer_pct": 3.66,
+        "edits": 27,
+        "ref_chars": 737,
+        "pure_zh_n": 24,
+        "pure_zh_cer_pct": 2.71,
+        "pure_zh_edits": 15,
+        "pure_zh_chars": 553,
+        "utt_mean_pct": 3.5,
+        "utt_sd_pct": 6.25,
+        "sample_hyps_ev0_ev1": [
+          "今天星期三我們一起去台北西門町逛街吃滷肉飯和鹹酥雞。",
+          "記得先把家裡的垃圾拿去丟掉,不要堆在陽台旁邊。"
+        ]
+      },
+      "q2_qat800_repacked": {
+        "corpus_cer_pct": 3.39,
+        "edits": 25,
+        "ref_chars": 737,
+        "pure_zh_n": 24,
+        "pure_zh_cer_pct": 2.53,
+        "pure_zh_edits": 14,
+        "pure_zh_chars": 553,
+        "utt_mean_pct": 3.27,
+        "utt_sd_pct": 6.28,
+        "sample_hyps_ev0_ev1": [
+          "今天星期三我們一起去台北西門町逛街吃滷肉飯和鹹酥雞。",
+          "記得先把家裡的垃圾拿去丟掉,不要堆在陽台旁邊。"
+        ]
+      },
+      "base_q2_mixed": {
+        "corpus_cer_pct": 3.26,
+        "edits": 24,
+        "ref_chars": 737,
+        "pure_zh_n": 24,
+        "pure_zh_cer_pct": 2.53,
+        "pure_zh_edits": 14,
+        "pure_zh_chars": 553,
+        "utt_mean_pct": 3.15,
+        "utt_sd_pct": 6.31,
+        "sample_hyps_ev0_ev1": [
+          "今天星期三我們一起去台北西門町逛街吃滷肉飯和鹹酥雞。",
+          "記得先把家裡的垃圾拿去丟掉不要堆在陽台旁邊。"
+        ]
+      },
+      "base_q4_1": {
+        "corpus_cer_pct": 3.39,
+        "edits": 25,
+        "ref_chars": 737,
+        "pure_zh_n": 24,
+        "pure_zh_cer_pct": 2.71,
+        "pure_zh_edits": 15,
+        "pure_zh_chars": 553,
+        "utt_mean_pct": 3.3,
+        "utt_sd_pct": 6.05,
+        "sample_hyps_ev0_ev1": [
+          "今天星期三我們一起去台北西門町逛街吃滷肉飯和鹹酥雞。",
+          "記得先把家裡的垃圾拿去丟掉不要堆在陽台旁邊。"
+        ]
+      }
+    },
+    "paired_vs_q2_qat400_repacked": {
+      "v1_q2_lm": {
+        "mean_diff_pp": 0.17,
+        "better_utts": 3,
+        "worse_utts": 4,
+        "ties": 23,
+        "wilcoxon_p": 0.733478055862478,
+        "wilcoxon_p_holm": 1.0
+      },
+      "v3_q2_lm": {
+        "mean_diff_pp": 0.07,
+        "better_utts": 2,
+        "worse_utts": 2,
+        "ties": 26,
+        "wilcoxon_p": 1.0,
+        "wilcoxon_p_holm": 1.0
+      },
+      "base_q2_lm": {
+        "mean_diff_pp": -0.09,
+        "better_utts": 3,
+        "worse_utts": 3,
+        "ties": 24,
+        "wilcoxon_p": 0.8334840043889592,
+        "wilcoxon_p_holm": 1.0
+      },
+      "base_q2_mixed": {
+        "mean_diff_pp": 0.35,
+        "better_utts": 0,
+        "worse_utts": 3,
+        "ties": 27,
+        "wilcoxon_p": 0.10880943004054569,
+        "wilcoxon_p_holm": 0.5440471502027284
+      },
+      "base_q4_1": {
+        "mean_diff_pp": 0.2,
+        "better_utts": 1,
+        "worse_utts": 3,
+        "ties": 26,
+        "wilcoxon_p": 0.5807121621890252,
+        "wilcoxon_p_holm": 1.0
+      }
     }
   }
 }
