@@ -77,8 +77,8 @@ node web/build.mjs outputs/v2/luroufan-yomi-v2-q4_1.gguf outputs/v3_1/luroufan-g
 - **可重現統計與圖表**：`paper/compute_exact_stats.py` + `paper/eval_whisper_cer.py` → `paper/exact_stats.json` → `paper/make_figures.py` → `paper/figures/`
 
 ```bibtex
-@misc{jakevin2026luroufantts,
-  author       = {Jakevin},
+@misc{lo2026luroufantts,
+  author       = {HsuChen Lo and Chen-Yang Cheng},
   title        = {Luroufan-TTS: Browser-Native Taiwan Mandarin Speech Synthesis in 3.32 MiB via High-LR GAN Calibration and Budget-Neutral 2-Bit QAT},
   year         = {2026},
   howpublished = {\url{https://github.com/Jakevin/luroufan-tts}}
