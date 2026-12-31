@@ -281,9 +281,9 @@ def autocast_ctx(device_type: str, amp: str | None):
 
 
 class TrainingSystem(nn.Module):
-    def __init__(self, config):
+    def __init__(self, config, input_layout: str = "zh-l1-1"):
         super().__init__()
-        self.model = ChibiTTS(config)
+        self.model = ChibiTTS(config, input_layout=input_layout)
         self.mel_head = nn.Linear(config.channels, config.n_mels)
         self.spectral = SpectralLoss(config.sample_rate)
 
