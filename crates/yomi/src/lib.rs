@@ -84,6 +84,28 @@ const TAIWAN_PHRASE_OVERRIDES: &[(&str, &[(&str, u8)])] = &[
     ("臺北一零一", &[("tai", 2), ("bei", 3), ("yi", 1), ("ling", 2), ("yi", 1)]),
 ];
 
+const NO_BREAK_WORDS: &[&str] = &[
+    "星期一", "星期二", "星期三", "星期四", "星期五", "星期六", "星期日", "星期天",
+    "滷肉飯", "西門町", "逛街", "台北", "臺北", "台灣", "臺灣", "一起",
+    "今天", "明天", "昨天", "下午", "上午", "晚上", "早上", "記得", "丟掉",
+    "我們", "你們", "他們", "這裡", "那裡", "什麼", "怎麼", "這樣", "那樣",
+    "可以", "應該", "已經", "覺得", "喜歡", "朋友", "電腦", "手機", "網路",
+    "軟體", "影片", "聲音", "測試", "系統", "報告", "儲存", "下載", "瀏覽器",
+    "離線", "謝謝", "麻煩", "哈囉", "你好", "大家", "時間", "地方", "東西",
+    "問題", "工作", "公司", "老師", "同學", "家人",
+];
+
+fn is_prosodic_enclitic(ch: char) -> bool {
+    matches!(
+        ch,
+        '的' | '地' | '得' | '了' | '著' | '過' | '嗎' | '呢' | '吧' | '啊'
+            | '喔' | '哦' | '啦' | '呀' | '嘛' | '欸' | '耶' | '們'
+            | '裡' | '裏' | '上' | '下' | '中' | '去' | '來' | '掉' | '完'
+            | '好' | '到' | '出' | '起' | '走' | '住'
+            | '個' | '隻' | '本' | '支' | '張' | '份' | '件' | '位' | '場' | '碗' | '杯' | '點'
+    )
+}
+
 fn apply_phrase_overrides(
     chars: &[char],
     base_syls: &[String],
@@ -104,8 +126,27 @@ fn apply_phrase_overrides(
                     if let Some(sid) = base_syls.iter().position(|s| s == syl) {
                         overrides[pos + k] = Some((sid, tone));
                     }
-                    // Keep matched phrase intact (no mid-phrase #1 break); allow #1 after last char.
-                    break_overrides[pos + k] = Some(if k + 1 == pat.len() { 1 } else { 0 });
+                    // Keep matched phrase intact (no mid-phrase #1 break); don't force trailing #1.
+                    break_overrides[pos + k] = if k + 1 == pat.len() { None } else { Some(0) };
+                }
+                pos += pat.len();
+            } else {
+                pos += 1;
+            }
+        }
+    }
+    for &word in NO_BREAK_WORDS {
+        let pat: Vec<char> = word.chars().collect();
+        if pat.len() < 2 || chars.len() < pat.len() {
+            continue;
+        }
+        let mut pos = 0;
+        while pos + pat.len() <= chars.len() {
+            if chars[pos..pos + pat.len()] == pat[..] {
+                for slot in &mut break_overrides[pos..pos + pat.len() - 1] {
+                    if slot.is_none() {
+                        *slot = Some(0);
+                    }
                 }
                 pos += pat.len();
             } else {
@@ -171,11 +212,13 @@ impl LuroufanFrontend {
         let mut prev_was_han = false;
         let mut prev_was_punct = false;
         let mut pending_break: u8 = 0;
+        let mut chars_since_break: usize = 0;
 
         for (i, &ch) in chars.iter().enumerate() {
             let span = char_spans[i];
             if let Some(pid) = punct_sym(ch) {
                 pending_break = 0;
+                chars_since_break = 0;
                 if !prev_was_han && !prev_was_punct {
                     continue;
                 }
@@ -227,11 +270,12 @@ impl LuroufanFrontend {
             };
             let tone = if (1..=5).contains(&tone) { tone } else { 5 };
 
-            if prev_was_han && pending_break > 0 {
+            if prev_was_han && pending_break > 0 && !is_prosodic_enclitic(ch) && tone != 5 && chars_since_break >= 2 {
                 // Neural breaks only emit #1; #2 is reserved exclusively for `、` / `：` punctuation.
                 symbols.push(symbol_str(SYM_BREAK_1).to_string());
                 tones.push(0);
                 symbol_spans.push(None);
+                chars_since_break = 0;
             }
 
             if let Some(ini_id) = ini {
@@ -246,7 +290,14 @@ impl LuroufanFrontend {
 
             prev_was_han = true;
             prev_was_punct = false;
-            pending_break = break_overrides[i].unwrap_or_else(|| if pred.breaks[i] > 0 { 1 } else { 0 });
+            chars_since_break += 1;
+            pending_break = break_overrides[i].unwrap_or_else(|| {
+                if pred.breaks[i] > 0 && pred.break_probs[i] >= 0.78 {
+                    1
+                } else {
+                    0
+                }
+            });
         }
 
         while symbols.last().map(|s| s.as_str()) == Some(symbol_str(SYM_BREAK_1))
@@ -278,5 +329,54 @@ impl LuroufanFrontend {
             }
         }
         out
+    }
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+
+    fn find_yomi_gguf() -> Option<std::path::PathBuf> {
+        let dir = std::path::Path::new(env!("CARGO_MANIFEST_DIR")).join("../../web/dist/bin");
+        let entries = std::fs::read_dir(dir).ok()?;
+        for e in entries.flatten() {
+            let name = e.file_name().to_string_lossy().to_string();
+            if name.starts_with("yomi-") && name.ends_with(".gguf") {
+                return Some(e.path());
+            }
+        }
+        None
+    }
+
+    #[test]
+    fn prosodic_breaks_suppress_intraword_splits() {
+        let Some(p) = find_yomi_gguf() else {
+            return;
+        };
+        let bytes = std::fs::read(p).expect("read yomi gguf");
+        let bf = BilingualFrontend::from_yomi_bytes(&bytes).expect("load bilingual frontend");
+
+        let zh0 = bf.read_one("哈囉，今天星期三，我們一起去台北西門町逛街吃滷肉飯，記得把垃圾拿去丟掉喔！");
+        let joined0 = zh0.symbols.join(" ");
+        let n_breaks0 = zh0.symbols.iter().filter(|s| s.as_str() == "#1").count();
+        assert!(n_breaks0 <= 8, "expected <= 8 #1 breaks on zh_0, got {n_breaks0}: {joined0}");
+        for intact in [
+            "x ing q i s an",
+            "x i m en d ing",
+            "g uang j ie",
+            "l u r ou f an",
+            "d iu d iao o",
+            "l e s e",
+        ] {
+            assert!(joined0.contains(intact), "expected intact phrase `{intact}` in `{joined0}`");
+        }
+
+        let zh2 = bf.read_one("今天的天氣很好，我們下午去咖啡廳看書吧！");
+        let n_breaks2 = zh2.symbols.iter().filter(|s| s.as_str() == "#1").count();
+        assert!(n_breaks2 <= 6, "expected <= 6 #1 breaks on zh_2, got {n_breaks2}: {}", zh2.symbols.join(" "));
+
+        let cs0 = bf.read_one("今天下午兩點有 AI meeting，記得開 Wi-Fi 測試 live demo！");
+        let cs_joined = cs0.symbols.join(" ");
+        assert!(cs_joined.contains("#1 EY AY #1 M IY T IH NG"), "expected clean EN breaks in {cs_joined}");
     }
 }

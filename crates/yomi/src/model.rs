@@ -231,6 +231,7 @@ pub struct YomiPrediction {
     pub syl_ids: Vec<usize>,
     pub tones: Vec<u8>,
     pub breaks: Vec<u8>,
+    pub break_probs: Vec<f32>,
     pub is_oov: Vec<bool>,
 }
 
@@ -333,6 +334,7 @@ impl YomiModel {
                 syl_ids: Vec::new(),
                 tones: Vec::new(),
                 breaks: Vec::new(),
+                break_probs: Vec::new(),
                 is_oov: Vec::new(),
             };
         }
@@ -341,6 +343,7 @@ impl YomiModel {
         let mut syl_ids = vec![0usize; n];
         let mut tones = vec![0u8; n];
         let mut breaks = vec![0u8; n];
+        let mut break_probs = vec![0.0f32; n];
         let mut is_oov = vec![false; n];
 
         let mut start = 0usize;
@@ -397,9 +400,15 @@ impl YomiModel {
                         best_b = k as u8;
                     }
                 }
+                let max_b = brow[0].max(brow[1]).max(brow[2]);
+                let e0 = (brow[0] - max_b).exp();
+                let e1 = (brow[1] - max_b).exp();
+                let e2 = (brow[2] - max_b).exp();
+                let p_break = (e1 + e2) / (e0 + e1 + e2);
                 syl_ids[start + i] = best_s;
                 tones[start + i] = best_t;
                 breaks[start + i] = best_b;
+                break_probs[start + i] = p_break;
             }
             start = end;
         }
@@ -407,6 +416,7 @@ impl YomiModel {
             syl_ids,
             tones,
             breaks,
+            break_probs,
             is_oov,
         }
     }

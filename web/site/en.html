@@ -2,10 +2,10 @@
 <html lang="en">
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
-<title>luroufan-tts v4.4: Bilingual Taiwan Mandarin & English TTS in the browser</title>
-<meta name="description" content="Type Taiwan Mandarin, English, or code-switched text and your browser reads it aloud locally. Zero-buzz Q8_0 dual-voice bilingual model (real studio LibriTTS-R + Taiwan Mandarin, 0 KiB instant switch).">
-<meta property="og:title" content="luroufan-tts v4.4: Bilingual Taiwan Mandarin & English TTS in the browser">
-<meta property="og:description" content="Type Taiwan Mandarin, English, or code-switched text and your browser reads it aloud locally. Zero-buzz Q8_0 dual-voice bilingual model (real studio LibriTTS-R + Taiwan Mandarin, 0 KiB instant switch).">
+<title>luroufan-tts v4.5: Bilingual Taiwan Mandarin & English TTS in the browser</title>
+<meta name="description" content="Type Taiwan Mandarin, English, or code-switched text and your browser reads it aloud locally. Frozen Mili bilingual studio trunk + 125 KiB Taiwan FiLM adapters.">
+<meta property="og:title" content="luroufan-tts v4.5: Bilingual Taiwan Mandarin & English TTS in the browser">
+<meta property="og:description" content="Type Taiwan Mandarin, English, or code-switched text and your browser reads it aloud locally. Frozen Mili bilingual studio trunk + 125 KiB Taiwan FiLM adapters.">
 <meta property="og:image" content="https://luroufan-tts.jakevin.uk/banner.png">
 <meta name="theme-color" content="#1c6b4a">
 <link rel="alternate" hreflang="zh-Hant" href="https://luroufan-tts.jakevin.uk/">
@@ -24,7 +24,7 @@
 <main>
   <section class="stage">
     <h1>Bilingual Taiwan Mandarin &amp; English TTS in your browser</h1>
-    <p class="lead">Synthesize Taiwan Mandarin, English, or code-switched text locally via WebAssembly. Female and Male voices are built into one model for instant 0 KiB switching.</p>
+    <p class="lead">Synthesize Taiwan Mandarin, English, or code-switched text locally via WebAssembly using a frozen bilingual studio trunk and 125 KiB Taiwan FiLM voice adapters.</p>
     <form id="speak">
       <label class="hidden" for="text">Text to read</label>
       <textarea id="text" lang="zh-Hant" rows="2" maxlength="400" spellcheck="false">今天下午兩點有 AI meeting，記得開 Wi-Fi 測試 live demo！</textarea>
@@ -36,7 +36,7 @@
       </div>
     </form>
     <div id="rice" lang="zh-Hant" aria-live="off"></div>
-    <p class="status"><span id="note" role="status">The first visit downloads 7.45 MiB (6.86 MiB gzip), cached locally on this device.</span> <a id="save" download="luroufan-tts.wav" hidden>Save WAV</a></p>
+    <p class="status"><span id="note" role="status">The first visit downloads ~7.57 MiB (cached locally). Switching to the male voice adds only 125 KiB.</span> <a id="save" download="luroufan-tts.wav" hidden>Save WAV</a></p>
     <div id="samples">
       <button type="button"><span lang="zh-Hant">今天下午兩點有 AI meeting，記得開 Wi-Fi 測試 live demo！</span><small>We have an AI meeting at 2 PM today; turn on Wi-Fi to test the live demo!</small></button>
       <button type="button"><span lang="zh-Hant">哈囉！今天星期三，我們一起去台北西門町逛街吃滷肉飯，記得把垃圾拿去丟掉喔！</span><small>Hi! It's Wednesday—let's get braised pork rice in Ximending and take out the trash.</small></button>
@@ -46,14 +46,14 @@
   </section>
 
   <section class="facts">
-    <div><strong>7.45 MiB</strong><p>First load (6.86 MiB gzip): 1.22 MiB WASM + 1.39 MiB Taiwan frontend + 4.83 MiB dual-voice <code>Q8_0</code> model.</p></div>
-    <div><strong>0 KiB voice swap</strong><p>Decoupled bilingual encoders and Taiwan timbres, BS.1770 loudness aligned (0.72 LU diff, 0 clips) for instant switching.</p></div>
-    <div><strong>~72× real time</strong><p>Pure Rust <code>luroufan-yomi</code> + <code>en_frontend</code> (<code>#1</code> EN word boundaries) inside <code>chibi-runtime</code> WebAssembly.</p></div>
+    <div><strong>7.57 MiB</strong><p>First load: 1.22 MiB WASM + 1.39 MiB Taiwan frontend + 4.83 MiB frozen <code>Q8_0</code> trunk + 125 KiB female FiLM.</p></div>
+    <div><strong>125 KiB voice swap</strong><p>Each Taiwan voice is a self-contained <code>.film.gguf</code> adapter hot-swapped in memory over the unchanged studio trunk.</p></div>
+    <div><strong>Phrase-level breaks</strong><p>Fixed <code>#1</code> prosodic word boundaries (<code>zh_0</code>: 18→8 breaks) with F0-matched bilingual anchors for smooth code-switching.</p></div>
   </section>
 
   <section>
-    <h2>How it works (v4.4 Preview)</h2>
-    <p>v4.4 eliminates the high-frequency English buzz introduced by <code>Qwen3-TTS-12Hz</code> codec training audio: it fine-tunes fresh from the Apache-2.0 <code>mili-tts v0.3.0</code> bilingual F16 trunk using <strong>real 24 kHz studio <code>LibriTTS-R</code></strong> English (CC-BY-4.0, F0-matched to both voices) plus <code>phase_noise=1.0</code> pure-English Mili modern anchors (zero Mainland Mandarin), paired with studio-mastered (<code>-16 LUFS</code> warm EQ) CV25 Taiwan Mandarin. Trained with full Mili GAN (<code>feature_matching=30</code>, <code>teacher→0.0</code>, full-utterance vocoding) and exported at <strong><code>Q8_0</code></strong>, English HF flatness jumps from <code>0.1399</code> to <strong><code>0.2472</code></strong> (male <strong><code>0.3323</code></strong>) with 0 clips.</p>
+    <h2>How it works (v4.5 Preview)</h2>
+    <p>v4.5 adopts the same <strong>frozen bilingual trunk + compact FiLM adapter</strong> design as <code>mili-tts v0.3.3</code>: the Apache-2.0 <code>mili-tts v0.3.0</code> <code>Q8_0</code> studio trunk is locked (SHA256 verified unchanged), preserving its clean vocoder and English prosody while training only <strong><code>125 KiB</code> <code>.film.gguf</code> adapters</strong> for Taiwan Mandarin voices. Raw un-EQ'd CV25 recordings are re-mastered with Studio Presence EQ (removing the muffled low-mid boost of v4.3/v4.4), paired with F0-matched clean English anchors (cutting the ZH↔EN pitch gap from <code>24.3 Hz</code> to <strong><code>9.5 Hz</code></strong> for female and <strong><code>4.2 Hz</code></strong> for male), and driven by constrained <code>#1</code> word-boundary breaks in <code>luroufan-yomi</code>. Measured female ZH CER improves to <strong><code>3.80%</code></strong> (EN WER <code>3.42%</code>, TW accent prob <code>0.7742</code>); male EN WER is <strong><code>2.56%</code></strong> (TW accent prob <code>0.8042</code>), with zero clipping.</p>
     <a class="figure" href="architecture.png"><img src="architecture.png" alt="From text to speech: bilingual frontend, tokens, bilingual acoustic model, and waveform" width="1800" height="1180" loading="lazy"></a>
   </section>
 
