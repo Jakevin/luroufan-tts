@@ -192,7 +192,7 @@ class SourceFilter(nn.Module):
     def _shape(source, response, fft, hop, window):
         return filtered(F.pad(source, (0, fft // 2)), response, fft, hop, window)[:, : source.shape[-1]]
 
-    def forward(self, hidden, f0, lengths, noise=None, phase=None, harmonic_phase=None):
+    def forward(self, hidden, f0, lengths, noise=None, phase=None, harmonic_phase=None, return_components: bool = False):
         c = self.config
         frames = hidden.shape[1]
         samples = frames * c.hop
@@ -219,11 +219,12 @@ class SourceFilter(nn.Module):
             pulses = pulse_train(f0, c.sample_rate, c.hop, c.harmonic_limit, phase) * audible
             if noise is None:
                 noise = torch.randn(hidden.shape[0], samples, device=hidden.device)
-            wave = (
-                self._shape(pulses, harmonic_response, c.synth_fft, c.synth_hop, self.synth_window)
-                + self._shape(noise * audible, noise_response, c.noise_fft, c.noise_hop, self.noise_window)
-            )
-            return wave * audible
+            harmonic_wave = self._shape(pulses, harmonic_response, c.synth_fft, c.synth_hop, self.synth_window)
+            noise_wave = self._shape(noise * audible, noise_response, c.noise_fft, c.noise_hop, self.noise_window)
+            wave = (harmonic_wave + noise_wave) * audible
+            if return_components:
+                return wave, harmonic_wave * audible, noise_wave * audible
+            return wave
 
 
 class ChibiTTS(nn.Module):

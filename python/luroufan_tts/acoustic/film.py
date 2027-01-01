@@ -35,9 +35,9 @@ class FiLMConfig:
     harmonic_out_dim: int = 98
     noise_out_dim: int = 33
     encoder_rank: int = 16
-    prosody_rank: int = 16
-    acoustic_rank: int = 16
-    vocoder_rank: int = 16
+    prosody_rank: int = 24
+    acoustic_rank: int = 24
+    vocoder_rank: int = 24
 
     @classmethod
     def from_model_config(cls, cfg) -> "FiLMConfig":
@@ -208,7 +208,7 @@ class FiLMTrunkWrapper(nn.Module):
         )
         return self.adapter.acoustic_out_film(h) * frame_mask[..., None]
 
-    def vocode(self, hidden, f0, lengths, noise=None, phase=None, harmonic_phase=None):
+    def vocode(self, hidden, f0, lengths, noise=None, phase=None, harmonic_phase=None, return_components: bool = False):
         c = self.config
         voc = self.trunk.vocoder
         frames = hidden.shape[1]
@@ -242,11 +242,12 @@ class FiLMTrunkWrapper(nn.Module):
             pulses = pulse_train(f0_f, c.sample_rate, c.hop, c.harmonic_limit, phase) * audible
             if noise is None:
                 noise = torch.randn(hidden_f.shape[0], samples, device=hidden_f.device)
-            wave = (
-                voc._shape(pulses, harmonic_response, c.synth_fft, c.synth_hop, voc.synth_window)
-                + voc._shape(noise * audible, noise_response, c.noise_fft, c.noise_hop, voc.noise_window)
-            )
-            return wave * audible
+            harmonic_wave = voc._shape(pulses, harmonic_response, c.synth_fft, c.synth_hop, voc.synth_window)
+            noise_wave = voc._shape(noise * audible, noise_response, c.noise_fft, c.noise_hop, voc.noise_window)
+            wave = (harmonic_wave + noise_wave) * audible
+            if return_components:
+                return wave, harmonic_wave * audible, noise_wave * audible
+            return wave
 
 
 class _FilmWriter(Writer):

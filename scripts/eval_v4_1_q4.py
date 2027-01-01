@@ -16,6 +16,7 @@ sys.path.insert(0, str(Path(__file__).resolve().parent))
 from eval_v4_trunk import CS_TEST_SENTENCES, EN_TEST_SENTENCES, bilingual_read, lev, normalize_en, normalize_zh
 from luroufan_tts.acoustic.bilingual import ZH_EN_SYMBOL_TO_ID
 from luroufan_tts.acoustic.dequant import load_gguf_as_chibi
+from luroufan_tts.acoustic.infer import harmonic_phase
 
 ROOT = Path(__file__).resolve().parent.parent
 
@@ -48,8 +49,16 @@ def synth_voice(model, fe_out: dict, voice_id: int, device: str) -> tuple[np.nda
     f0 = model.frequency(cond[..., 0])
     voiced = (cond[..., 1] > 0.5) & fm.bool()
     med_f0 = float(f0[voiced].median().item()) if voiced.any() else 0.0
+    hp = harmonic_phase(
+        model.config,
+        v,
+        fl.cpu(),
+        ac.shape[1],
+        42,
+        model.config.phase_noise,
+    )
     torch.manual_seed(42)
-    wave = model.vocoder(ac, f0, fl)
+    wave = model.vocoder(ac, f0, fl, harmonic_phase=hp)
     n = int(fl[0].item()) * model.config.hop
     return wave[0, :n].float().cpu().numpy(), med_f0
 

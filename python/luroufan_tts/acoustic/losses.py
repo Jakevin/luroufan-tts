@@ -31,8 +31,69 @@ WEIGHTS = {
     "mel_head": 2.0,
     "stft": 2.0,
     "mel": 10.0,
+    "unvoiced_harmonic": 0.0,
 }
 SEMITONES = 12 / math.log(2)
+
+ZH_VOICELESS_OBSTRUENTS = ("f", "h", "x", "s", "sh", "q", "c", "ch")
+EN_VOICELESS_OBSTRUENTS = ("F", "TH", "S", "SH", "HH", "CH")
+
+
+def default_unvoiced_obstruent_ids(input_layout: str) -> frozenset[int]:
+    if input_layout == "zh-en-l1-1":
+        from .bilingual import ZH_EN_SYMBOL_TO_ID
+        return frozenset(
+            ZH_EN_SYMBOL_TO_ID[s]
+            for s in (*ZH_VOICELESS_OBSTRUENTS, *EN_VOICELESS_OBSTRUENTS)
+            if s in ZH_EN_SYMBOL_TO_ID
+        )
+    from .text import SYMBOL_TO_ID
+    return frozenset(SYMBOL_TO_ID[s] for s in ZH_VOICELESS_OBSTRUENTS if s in SYMBOL_TO_ID)
+
+
+def build_unvoiced_harmonic_mask(
+    tokens: torch.Tensor,
+    durations: torch.Tensor,
+    voicing: torch.Tensor,
+    frame_lengths: torch.Tensor,
+    obstruent_tokens: torch.Tensor,
+    starts: torch.Tensor | None = None,
+    crop_lengths: torch.Tensor | None = None,
+    s_max: int | None = None,
+) -> torch.Tensor:
+    b, n = tokens.shape
+    t_max = voicing.shape[1]
+    device = tokens.device
+    ends = durations.cumsum(1)
+    frame = torch.arange(t_max, device=device)[None, :].expand(b, t_max).contiguous()
+    tok_idx = torch.searchsorted(ends, frame, right=True).clamp(max=n - 1)
+    owned = durations.gather(1, tok_idx)
+    offset = frame - (ends.gather(1, tok_idx) - owned)
+    frame_tokens = tokens.gather(1, tok_idx)
+    fric_interior = obstruent_tokens[frame_tokens] & (offset >= 1) & (offset < owned - 1)
+    unvoiced_v = voicing < 0.5
+    full_mask = (unvoiced_v | fric_interior) & (frame < frame_lengths[:, None])
+    if starts is not None and crop_lengths is not None:
+        crop_s = int(s_max) if s_max is not None else int(crop_lengths.max().item())
+        frame_offsets = torch.arange(crop_s, device=device)[None, :]
+        frame_idx = (starts[:, None] + frame_offsets).clamp(max=t_max - 1)
+        return full_mask.gather(1, frame_idx) & (frame_offsets < crop_lengths[:, None])
+    return full_mask
+
+
+def unvoiced_harmonic_loss(
+    harmonic_wave: torch.Tensor,
+    target_wave: torch.Tensor,
+    unv_mask: torch.Tensor,
+    voc_lengths: torch.Tensor,
+    hop: int,
+) -> torch.Tensor:
+    with torch.amp.autocast(device_type=harmonic_wave.device.type, enabled=False):
+        b, s_max = unv_mask.shape
+        h_frames = harmonic_wave.float().reshape(b, s_max, hop)
+        harm_rms = (h_frames.square().mean(-1) + 1e-12).sqrt()
+        utt_rms = (target_wave.float().square().sum(1) / (voc_lengths * hop).clamp_min(1) + 1e-8).sqrt()
+        return masked_mean(harm_rms / (utt_rms[:, None] + 1e-4), unv_mask.float())
 
 
 def masked_mean(value, mask):
@@ -286,6 +347,12 @@ class TrainingSystem(nn.Module):
         self.model = ChibiTTS(config, input_layout=input_layout)
         self.mel_head = nn.Linear(config.channels, config.n_mels)
         self.spectral = SpectralLoss(config.sample_rate)
+        n_syms = self.model.tokens.num_embeddings
+        obstruents = torch.zeros(n_syms, dtype=torch.bool)
+        obs_ids = default_unvoiced_obstruent_ids(input_layout)
+        if obs_ids:
+            obstruents[sorted(i for i in obs_ids if i < n_syms)] = True
+        self.register_buffer("unvoiced_obstruent_tokens", obstruents, persistent=False)
 
     def objective(
         self,
@@ -350,14 +417,32 @@ class TrainingSystem(nn.Module):
 
         # Vocoder and SpectralLoss always execute in FP32; optionally cropped to N aligned frames per utterance.
         if vocoder_crop_frames and vocoder_crop_frames > 0:
-            ac_in, f0_log_in, target_wave, voc_lengths, _ = crop_vocoder_inputs(
+            ac_in, f0_log_in, target_wave, voc_lengths, crop_starts = crop_vocoder_inputs(
                 acoustic, target[..., 0], batch["wave"], lengths, c.hop, vocoder_crop_frames
             )
         else:
-            ac_in, f0_log_in, target_wave, voc_lengths = acoustic, target[..., 0], batch["wave"], lengths
+            ac_in, f0_log_in, target_wave, voc_lengths, crop_starts = acoustic, target[..., 0], batch["wave"], lengths, None
 
         phase = 2 * math.pi * torch.rand(len(voc_lengths), device=voc_lengths.device) if random_phase else None
-        wave = m.vocoder(ac_in, m.frequency(f0_log_in), voc_lengths, phase=phase)
+        unv_weight = float(weights.get("unvoiced_harmonic", 0.0))
+        if unv_weight > 0.0:
+            wave, harmonic_wave, _noise_wave = m.vocoder(
+                ac_in, m.frequency(f0_log_in), voc_lengths, phase=phase, return_components=True
+            )
+            unv_mask = build_unvoiced_harmonic_mask(
+                batch["tokens"],
+                batch["durations"],
+                target[..., 1],
+                lengths,
+                self.unvoiced_obstruent_tokens,
+                starts=crop_starts,
+                crop_lengths=voc_lengths if crop_starts is not None else None,
+                s_max=ac_in.shape[1] if crop_starts is not None else None,
+            )
+            unv_loss = unvoiced_harmonic_loss(harmonic_wave, target_wave, unv_mask, voc_lengths, c.hop)
+        else:
+            wave = m.vocoder(ac_in, m.frequency(f0_log_in), voc_lengths, phase=phase)
+            unv_loss = None
         stft, mel = self.spectral(wave, target_wave, voc_lengths * c.hop)
         terms = dict(
             duration=duration,
@@ -370,7 +455,9 @@ class TrainingSystem(nn.Module):
             stft=stft,
             mel=mel,
         )
-        loss = sum(weights[name] * value for name, value in terms.items())
+        if unv_loss is not None:
+            terms["unvoiced_harmonic"] = unv_loss
+        loss = sum(weights.get(name, 0.0) * value for name, value in terms.items())
         with torch.no_grad():
             terms["base_loss"] = loss.detach()
             if compute_extra_metrics:

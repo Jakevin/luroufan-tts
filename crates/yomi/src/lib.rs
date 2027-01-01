@@ -56,7 +56,8 @@ fn punct_sym(ch: char) -> Option<u8> {
         '！' => Some(SYM_EXCLAM),
         '—' => Some(SYM_DASH),
         '…' => Some(SYM_ELLIPSIS),
-        '、' | '：' => Some(SYM_BREAK_2),
+        '、' => Some(SYM_BREAK_2),
+        '：' => Some(SYM_ELLIPSIS),
         _ => None,
     }
 }

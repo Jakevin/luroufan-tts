@@ -122,7 +122,8 @@ fn cjk_punct_sym(ch: char) -> Option<&'static str> {
         '！' | '!' => Some("!"),
         '—' => Some("—"),
         '…' => Some("…"),
-        '、' | '：' | ':' => Some("#2"),
+        '、' => Some("#2"),
+        '：' | ':' => Some("…"),
         _ => None,
     }
 }
@@ -243,6 +244,78 @@ fn convert_en_span(span: en_frontend::TextSpan, char_offset: usize, utf16_offset
     }
 }
 
+/// Appends English ARPAbet tokens from `en_frontend`, inserting `#1` at every English word boundary
+/// (matching `mili-tts v0.3.1` `web/wasm/src/bilingual.rs`) and shifting vowel stress `1..=3` -> `6..=8`.
+fn append_en_inner(
+    en: &EnFrontend,
+    run_text: &str,
+    char_offset: usize,
+    utf16_offset: usize,
+    symbols: &mut Vec<String>,
+    tones: &mut Vec<u8>,
+    symbol_spans: &mut Vec<Option<TextSpan>>,
+    arpa_out: &mut Vec<String>,
+) {
+    let fo = en.frontend(run_text);
+    if fo.symbols.len() <= 2 {
+        return;
+    }
+    let mut prev_span: Option<en_frontend::TextSpan> = None;
+    for ((sym, &st), &sp) in fo
+        .symbols
+        .iter()
+        .zip(fo.stress.iter())
+        .zip(fo.spans.iter())
+        .skip(1)
+        .take(fo.symbols.len() - 2)
+    {
+        let mapped_span = sp.map(|s| convert_en_span(s, char_offset, utf16_offset));
+        if is_punct_symbol(sym) {
+            if sym != "#2" {
+                while symbols.last().is_some_and(|s| is_break_symbol(s)) {
+                    symbols.pop();
+                    tones.pop();
+                    symbol_spans.pop();
+                }
+            }
+            if symbols.last().map(|s| s.as_str()) != Some(sym.as_str()) {
+                symbols.push(sym.clone());
+                tones.push(0);
+                symbol_spans.push(mapped_span);
+            }
+            prev_span = None;
+            continue;
+        }
+        if is_break_symbol(sym) {
+            if symbols.last().is_some_and(|s| !is_non_phone(s)) {
+                symbols.push(sym.clone());
+                tones.push(0);
+                symbol_spans.push(None);
+            }
+            prev_span = None;
+            continue;
+        }
+        let is_ph = !is_non_phone(sym) && sym != "<unk>";
+        if is_ph {
+            let need_word_break = match prev_span {
+                Some(prev) => sp != Some(prev),
+                None => symbols.last().is_some_and(|s| !is_non_phone(s)),
+            };
+            if need_word_break {
+                symbols.push("#1".to_string());
+                tones.push(0);
+                symbol_spans.push(None);
+            }
+        }
+        let mapped_tone = if st > 0 { st + ZH_EN_EN_STRESS_OFFSET } else { 0 };
+        symbols.push(sym.clone());
+        tones.push(mapped_tone);
+        symbol_spans.push(mapped_span);
+        prev_span = if is_ph { sp } else { None };
+    }
+    arpa_out.extend(fo.arpa);
+}
+
 pub struct BilingualFrontend {
     zh: LuroufanFrontend,
     en: EnFrontend,
@@ -280,24 +353,37 @@ impl BilingualFrontend {
                 }
             }
             CalibratedLanguage::En => {
-                let fo = self.en.frontend(text);
-                let tones = fo
-                    .stress
-                    .iter()
-                    .map(|&s| if s > 0 { s + ZH_EN_EN_STRESS_OFFSET } else { 0 })
-                    .collect();
-                let spans = fo
-                    .spans
-                    .into_iter()
-                    .map(|sp| sp.map(|x| convert_en_span(x, 0, 0)))
-                    .collect();
-                BilingualSentence {
-                    symbols: fo.symbols,
-                    tones,
-                    pinyin: fo.arpa,
-                    symbol_spans: spans,
-                    language: "en".to_string(),
-                    default_speed: CALIBRATED_SPEED_EN,
+                let mut symbols = vec!["<bos>".to_string()];
+                let mut tones = vec![0u8];
+                let mut spans = vec![None];
+                let mut arpa = Vec::new();
+                append_en_inner(&self.en, text, 0, 0, &mut symbols, &mut tones, &mut spans, &mut arpa);
+                while symbols.last().is_some_and(|s| is_break_symbol(s)) {
+                    symbols.pop();
+                    tones.pop();
+                    spans.pop();
+                }
+                if symbols.iter().any(|s| !is_non_phone(s)) {
+                    symbols.push("<eos>".to_string());
+                    tones.push(0);
+                    spans.push(None);
+                    BilingualSentence {
+                        symbols,
+                        tones,
+                        pinyin: arpa,
+                        symbol_spans: spans,
+                        language: "en".to_string(),
+                        default_speed: CALIBRATED_SPEED_EN,
+                    }
+                } else {
+                    BilingualSentence {
+                        symbols: Vec::new(),
+                        tones: Vec::new(),
+                        pinyin: Vec::new(),
+                        symbol_spans: Vec::new(),
+                        language: "en".to_string(),
+                        default_speed: CALIBRATED_SPEED_EN,
+                    }
                 }
             }
             CalibratedLanguage::Cs => self.read_code_switched(text),
@@ -377,36 +463,21 @@ impl BilingualFrontend {
                     if trimmed.is_empty() {
                         continue;
                     }
-                    let fo = self.en.frontend(trimmed);
-                    if fo.symbols.is_empty() {
-                        continue;
+                    let before_len = symbols.len();
+                    append_en_inner(
+                        &self.en,
+                        trimmed,
+                        run.char_start,
+                        run.utf16_start,
+                        &mut symbols,
+                        &mut tones,
+                        &mut spans,
+                        &mut pinyin,
+                    );
+                    if symbols.len() > before_len {
+                        prev_was_phone = symbols.last().is_some_and(|s| !is_non_phone(s));
+                        prev_lang = Some(RunKind::En);
                     }
-                    let inner: Vec<_> = fo
-                        .symbols
-                        .into_iter()
-                        .zip(fo.stress)
-                        .zip(fo.spans)
-                        .filter(|((s, _), _)| s != "<bos>" && s != "<eos>")
-                        .collect();
-                    if inner.is_empty() {
-                        continue;
-                    }
-                    if prev_was_phone
-                        && prev_lang == Some(RunKind::Zh)
-                        && !symbols.last().is_some_and(|s| is_break_symbol(s) || is_punct_symbol(s))
-                    {
-                        symbols.push("#1".to_string());
-                        tones.push(0);
-                        spans.push(None);
-                    }
-                    for ((s, st), sp) in inner {
-                        prev_was_phone = !is_non_phone(&s);
-                        symbols.push(s);
-                        tones.push(if st > 0 { st + ZH_EN_EN_STRESS_OFFSET } else { 0 });
-                        spans.push(sp.map(|x| convert_en_span(x, run.char_start, run.utf16_start)));
-                    }
-                    pinyin.extend(fo.arpa);
-                    prev_lang = Some(RunKind::En);
                 }
             }
         }
@@ -500,21 +571,26 @@ mod tests {
         assert!(zh.pinyin.contains(&"le4".to_string()));
         assert!(zh.pinyin.contains(&"se4".to_string()));
 
-        // Pure English shifts vowel stress to 6..=8 and handles "live" homograph
+        // Pure English shifts vowel stress to 6..=8, inserts `#1` between words, and handles "live" homograph
         let en = bf.read_one("Watch the live demo!");
         assert_eq!(en.language, "en");
         assert!(en.tones.iter().any(|&t| (6..=8).contains(&t)));
         assert!(en.tones.iter().all(|&t| t == 0 || (6..=8).contains(&t)));
         assert!(en.symbols.contains(&"AY".to_string()));
+        assert_eq!(en.symbols.iter().filter(|s| s.as_str() == "#1").count(), 3);
 
-        // Taiwan code-switching keeps both tone bands cleanly separated
+        // Colon maps to ellipsis pause while numeric time stays untouched
+        let colon = bf.read_one("重點：12:30 開會。");
+        assert!(colon.symbols.contains(&"…".to_string()));
+
+        // Taiwan code-switching keeps both tone bands cleanly separated and puts `#1` between EN words
         let cs = bf.read_one("今天下午兩點有 AI meeting，記得開 Wi-Fi 測試 live demo！");
         assert_eq!(cs.language, "cs");
         assert_eq!(cs.symbols.first().map(|s| s.as_str()), Some("<bos>"));
         assert_eq!(cs.symbols.last().map(|s| s.as_str()), Some("<eos>"));
         assert!(cs.tones.iter().any(|&t| (1..=5).contains(&t)));
         assert!(cs.tones.iter().any(|&t| (6..=8).contains(&t)));
-        assert!(cs.symbols.contains(&"#1".to_string()));
+        assert!(cs.symbols.iter().filter(|s| s.as_str() == "#1").count() >= 5);
         assert!(cs.symbols.contains(&",".to_string()));
         assert!(cs.symbols.contains(&"!".to_string()));
     }

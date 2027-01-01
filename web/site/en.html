@@ -2,10 +2,10 @@
 <html lang="en">
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
-<title>luroufan-tts v4.1: Bilingual Taiwan Mandarin & English TTS in the browser</title>
-<meta name="description" content="Type Taiwan Mandarin, English, or code-switched text and your browser reads it aloud locally. Full Q4_1 decoupled dual-voice bilingual model (Female + Male built-in, 0 KiB instant switch).">
-<meta property="og:title" content="luroufan-tts v4.1: Bilingual Taiwan Mandarin & English TTS in the browser">
-<meta property="og:description" content="Type Taiwan Mandarin, English, or code-switched text and your browser reads it aloud locally. Full Q4_1 decoupled dual-voice bilingual model (Female + Male built-in, 0 KiB instant switch).">
+<title>luroufan-tts v4.2: Bilingual Taiwan Mandarin & English TTS in the browser</title>
+<meta name="description" content="Type Taiwan Mandarin, English, or code-switched text and your browser reads it aloud locally. Full Q4_1 decoupled dual-voice bilingual model with same-speaker modern English cloning.">
+<meta property="og:title" content="luroufan-tts v4.2: Bilingual Taiwan Mandarin & English TTS in the browser">
+<meta property="og:description" content="Type Taiwan Mandarin, English, or code-switched text and your browser reads it aloud locally. Full Q4_1 decoupled dual-voice bilingual model with same-speaker modern English cloning.">
 <meta property="og:image" content="https://luroufan-tts.jakevin.uk/banner.png">
 <meta name="theme-color" content="#1c6b4a">
 <link rel="alternate" hreflang="zh-Hant" href="https://luroufan-tts.jakevin.uk/">
@@ -48,12 +48,12 @@
   <section class="facts">
     <div><strong>5.50 MiB</strong><p>First load (5.02 MiB gzip): 1.22 MiB WASM + 1.39 MiB Taiwan frontend + 2.89 MiB dual-voice <code>Q4_1</code> model.</p></div>
     <div><strong>0 KiB voice swap</strong><p>Decoupled bilingual encoders and Taiwan timbres for instant Female/Male switching (<code>.film.gguf</code> API retained for extras).</p></div>
-    <div><strong>~95× real time</strong><p>Pure Rust <code>luroufan-yomi</code> + <code>en_frontend</code> (CMUdict) inside <code>chibi-runtime</code> WebAssembly.</p></div>
+    <div><strong>~85× real time</strong><p>Pure Rust <code>luroufan-yomi</code> + <code>en_frontend</code> (<code>#1</code> EN word boundaries) inside <code>chibi-runtime</code> WebAssembly.</p></div>
   </section>
 
   <section>
-    <h2>How it works (v4.1 Preview)</h2>
-    <p>v4.1 pairs our Taiwan-native Traditional Chinese neural frontend (<code>luroufan-yomi</code> v2.1) with a pure-Rust English frontend (<code>en_frontend</code> with compressed CMUdict and homograph disambiguation), emitting the 111-symbol <code>zh-en-l1-1</code> stream. The 100-speaker bilingual model (50 CV25 Taiwan + 50 LibriTTS-R English speakers) runs at full <strong><code>Q4_1</code></strong> precision with lossless <code>q8/f16</code> reclamation and <code>-2.16 dB</code> clean headroom, eliminating 2-bit buzz while baking decoupled <strong>Luroufan (Female)</strong> and <strong>Luroufan (Male)</strong> voices into one file; the <code>.film.gguf</code> adapter API remains available in the runtime for additional custom voices.</p>
+    <h2>How it works (v4.2 Preview)</h2>
+    <p>v4.2 upgrades the <code>zh-en-l1-1</code> bilingual pipeline for natural modern English and seamless code-switching: the frontend inserts <code>#1</code> boundaries between English words and maps colons to <code>…</code>; training balances 3 streams (40% real CV25 Taiwan Mandarin, 35% LibriTTS-R English, and 25% same-speaker modern conversational English cloned via Apache-2.0 <code>Qwen3-TTS-12Hz-1.7B-Base</code>, 987 QC-passed clips); and training/vocoding add 14-obstruent <code>unvoiced_harmonic_loss</code> plus Hann-smoothed <code>phase_noise=1.0</code>. The exported <strong><code>Q4_1</code></strong> dual-voice model uses <code>-18.8 LUFS</code>-targeted loudness calibration (<code>output_gain=0.9835</code>, 0 clips) with both <strong>Luroufan (Female)</strong> and <strong>Luroufan (Male)</strong> baked into one file.</p>
     <a class="figure" href="architecture.png"><img src="architecture.png" alt="From text to speech: bilingual frontend, tokens, bilingual acoustic model, and waveform" width="1800" height="1180" loading="lazy"></a>
   </section>
 
