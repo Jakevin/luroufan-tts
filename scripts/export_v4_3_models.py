@@ -189,16 +189,18 @@ def cmd_export(args: argparse.Namespace) -> None:
     tensors["voices.weight"] = np.ascontiguousarray(tensors["voices.weight"][[idx_girl, idx_boy]])
     tensors["frame_voices.weight"] = np.ascontiguousarray(tensors["frame_voices.weight"][[idx_girl, idx_boy]])
 
+    ver_slug = args.version.replace(".", "_")
     out_card = dict(full_card)
-    out_card["name"] = "luroufan-tts-v4_3-bilingual-duo"
-    out_card["version"] = "4.3.0"
+    out_card["name"] = f"luroufan-tts-v{ver_slug[:-2] if ver_slug.endswith('_0') else ver_slug}-bilingual-duo"
+    out_card["version"] = args.version
     out_card["voices"] = ["luroufan_girl", "luroufan_boy"]
     out_card["phase_noise"] = [float(args.phase_noise), float(args.phase_noise)]
 
+    short_ver = ver_slug[:-2] if ver_slug.endswith("_0") else ver_slug
     args.out_dir.mkdir(parents=True, exist_ok=True)
     extra = {"luroufan.phase_noise": args.phase_noise, "luroufan.output_gain": gain}
-    r_q8 = write_gguf_v4_3(out_card, tensors, sha, args.out_dir / "luroufan-v4_3-bilingual-q8_0.gguf", "q8", False, extra)
-    r_q4 = write_gguf_v4_3(out_card, tensors, sha, args.out_dir / "luroufan-v4_3-bilingual-q4_1.gguf", "q4", True, extra)
+    r_q8 = write_gguf_v4_3(out_card, tensors, sha, args.out_dir / f"luroufan-v{short_ver}-bilingual-q8_0.gguf", "q8", False, extra)
+    r_q4 = write_gguf_v4_3(out_card, tensors, sha, args.out_dir / f"luroufan-v{short_ver}-bilingual-q4_1.gguf", "q4", True, extra)
     print(json.dumps({
         "q8_0": r_q8,
         "q4_1": r_q4,
@@ -224,6 +226,7 @@ def main() -> None:
     ep.add_argument("--out-dir", type=Path, default=Path("outputs/v4_3"))
     ep.add_argument("--phase-noise", type=float, default=1.0)
     ep.add_argument("--target-lufs", type=float, default=-17.0)
+    ep.add_argument("--version", default="4.3.0")
     ep.add_argument("--device", default="mps" if torch.backends.mps.is_available() else "cpu")
 
     args = p.parse_args()

@@ -2,10 +2,10 @@
 <html lang="zh-Hant">
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
-<title>luroufan-tts v4.3：台灣國語・英語雙語端側語音合成</title>
-<meta name="description" content="輸入台灣中文、英文或中英夾雜句子，瀏覽器直接在本地唸出來。雙語完整 Q8_0 雙聲部錄音室級模型（內建女聲／男聲 0 KiB 即時切換，響度差僅 0.08 LU），文字不會離開你的裝置。">
-<meta property="og:title" content="luroufan-tts v4.3：台灣國語・英語雙語端側語音合成">
-<meta property="og:description" content="輸入台灣中文、英文或中英夾雜句子，瀏覽器直接在本地唸出來。雙語完整 Q8_0 雙聲部錄音室級模型（內建女聲／男聲 0 KiB 即時切換，響度差僅 0.08 LU），文字不會離開你的裝置。">
+<title>luroufan-tts v4.4：台灣國語・英語雙語端側語音合成</title>
+<meta name="description" content="輸入台灣中文、英文或中英夾雜句子，瀏覽器直接在本地唸出來。零機械音 Q8_0 雙語雙聲部模型（真人 LibriTTS-R＋錄音室母帶台灣國語，0 KiB 秒換聲），文字不會離開你的裝置。">
+<meta property="og:title" content="luroufan-tts v4.4：台灣國語・英語雙語端側語音合成">
+<meta property="og:description" content="輸入台灣中文、英文或中英夾雜句子，瀏覽器直接在本地唸出來。零機械音 Q8_0 雙語雙聲部模型（真人 LibriTTS-R＋錄音室母帶台灣國語，0 KiB 秒換聲），文字不會離開你的裝置。">
 <meta property="og:image" content="https://luroufan-tts.jakevin.uk/banner.png">
 <meta name="theme-color" content="#1c6b4a">
 <link rel="alternate" hreflang="zh-Hant" href="https://luroufan-tts.jakevin.uk/">
@@ -50,13 +50,13 @@
 
   <section class="facts">
     <div><strong>7.45 MiB</strong><p>首次下載（gzip 6.86 MiB）：雙語 WASM 1.22 MiB＋台灣前端 1.39 MiB＋雙語 <code>Q8_0</code> 雙聲部模型 4.83 MiB。</p></div>
-    <div><strong>0 KiB 秒換聲</strong><p>單檔解耦雙語編碼與台灣音色，BS.1770 響度對齊（男女差僅 0.08 LU、零削波），即時切換女聲與男聲。</p></div>
-    <div><strong>約 71× 即時</strong><p>純 Rust <code>luroufan-yomi</code>＋<code>en_frontend</code>（含 <code>#1</code> 英文詞界）與 <code>chibi-runtime</code> WASM 離線合成。</p></div>
+    <div><strong>0 KiB 秒換聲</strong><p>單檔解耦雙語編碼與台灣音色，BS.1770 響度對齊（男女差 0.72 LU、零削波），即時切換女聲與男聲。</p></div>
+    <div><strong>約 72× 即時</strong><p>純 Rust <code>luroufan-yomi</code>＋<code>en_frontend</code>（含 <code>#1</code> 英文詞界）與 <code>chibi-runtime</code> WASM 離線合成。</p></div>
   </section>
 
   <section>
-    <h2>運作方式（v4.3 Preview）</h2>
-    <p>v4.3 以 Apache-2.0 授權的 <code>mili-tts v0.3.0</code> 雙語 F16 底座微調，結合錄音室母帶處理（<code>-16 LUFS</code> 溫暖 EQ）的台灣 CV25 國語、以 <code>Qwen3-TTS-12Hz-1.7B-Base</code> 複製同講者音色合成的現代英文（926 句，<code>WER &lt;= 6%</code>）以及純英文 Mili self-replay（零大陸中文），並套用完整 Mili GAN 配方（<code>feature_matching=30</code>、<code>teacher→0.0</code>、全句 vocoder <code>vocoder_crop_frames=0</code>、<code>phase_noise=1.0</code>）。Web 端改採 <strong><code>Q8_0</code></strong> 精度消除 <code>Q4_1</code> 的時長失真，中英雙聲部響度差僅 <code>0.08 LU</code>、全程零削波。</p>
+    <h2>運作方式（v4.4 Preview）</h2>
+    <p>v4.4 徹底移除 <code>Qwen3-TTS-12Hz</code> 低取樣率 codec 帶來的英文高頻機械音：從 Apache-2.0 <code>mili-tts v0.3.0</code> 雙語 F16 底座乾淨微調，英文全面改採 <strong>24 kHz 真人錄音室 <code>LibriTTS-R</code></strong>（CC-BY-4.0，音高與男女聲精準對應）搭配 <code>phase_noise=1.0</code> 純英文 Mili 現代口語 anchor（零大陸中文），中文則維持錄音室母帶處理（<code>-16 LUFS</code> 溫暖 EQ）的 CV25 台灣國語。沿用完整 Mili GAN（<code>feature_matching=30</code>、<code>teacher→0.0</code>、全句 vocoder）與 <strong><code>Q8_0</code></strong> 精度，英文高頻平坦度由 <code>0.1399</code> 大幅躍升至 <strong><code>0.2472</code></strong>（男聲 <strong><code>0.3323</code></strong>），全程零削波。</p>
     <a class="figure" href="architecture.png"><img src="architecture.png" alt="從文字到聲音：雙語前端、詞元、雙語聲學模型與波形" width="1800" height="1180" loading="lazy"></a>
   </section>
 
@@ -69,7 +69,7 @@
 
   <section>
     <h2>授權與致謝</h2>
-    <p>程式碼與重新匯出模型以 Apache-2.0 授權開源。雙語聲學基底微調自 Apache-2.0 授權之 <a href="https://huggingface.co/kevinzhow/mili-tts">kevinzhow/mili-tts</a>（<code>v0.3.0</code> 雙語 F16 底座）；同講者現代英文訓練語料由 Apache-2.0 之 <code>Qwen/Qwen3-TTS-12Hz-1.7B-Base</code> 合成；台灣國語語料來自 CC0-1.0 授權之 <a href="https://huggingface.co/datasets/JacobLinCool/common_voice_25_zh-TW_taiwan_accent">Common Voice 25 台灣口音版</a>。</p>
+    <p>程式碼與重新匯出模型以 Apache-2.0 授權開源。雙語聲學基底微調自 Apache-2.0 授權之 <a href="https://huggingface.co/kevinzhow/mili-tts">kevinzhow/mili-tts</a>（<code>v0.3.0</code> 雙語 F16 底座與純英文 anchor）；真人英語語料來自 CC-BY-4.0 授權之 <code>LibriTTS-R</code> <code>train-clean-100</code>；台灣國語語料來自 CC0-1.0 授權之 <a href="https://huggingface.co/datasets/JacobLinCool/common_voice_25_zh-TW_taiwan_accent">Common Voice 25 台灣口音版</a>。</p>
   </section>
 </main>
 
