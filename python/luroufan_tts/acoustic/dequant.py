@@ -103,9 +103,13 @@ def load_gguf_as_chibi(
     base_cfg: Config | None = None,
 ) -> tuple[ChibiTTS, dict[str, Any]]:
     """Load any layout-2 GGUF (`f32`/`f16`/`q8`/`q4`/`q2`) directly into a `ChibiTTS` module."""
+    from .bilingual import ZH_EN_LAYOUT
+
     keys, tensors = read_gguf(Path(gguf_path))
     cfg = config_from_gguf_keys(keys, base_cfg=base_cfg)
     input_layout = str(keys.get(f"{ARCH}.input.layout", "zh-l1-1"))
+    if len(keys.get(f"{ARCH}.input.symbols", [])) == 111:
+        input_layout = ZH_EN_LAYOUT
     model = ChibiTTS(cfg, input_layout=input_layout).to(device)
     sd = {
         name: torch.from_numpy(dequant_tensor(name, shape, kind, raw))

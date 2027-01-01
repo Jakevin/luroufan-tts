@@ -2,10 +2,10 @@
 <html lang="en">
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
-<title>luroufan-tts v4.2: Bilingual Taiwan Mandarin & English TTS in the browser</title>
-<meta name="description" content="Type Taiwan Mandarin, English, or code-switched text and your browser reads it aloud locally. Full Q4_1 decoupled dual-voice bilingual model with same-speaker modern English cloning.">
-<meta property="og:title" content="luroufan-tts v4.2: Bilingual Taiwan Mandarin & English TTS in the browser">
-<meta property="og:description" content="Type Taiwan Mandarin, English, or code-switched text and your browser reads it aloud locally. Full Q4_1 decoupled dual-voice bilingual model with same-speaker modern English cloning.">
+<title>luroufan-tts v4.3: Bilingual Taiwan Mandarin & English TTS in the browser</title>
+<meta name="description" content="Type Taiwan Mandarin, English, or code-switched text and your browser reads it aloud locally. Studio-grade Q8_0 dual-voice bilingual model (Female + Male built-in, 0.08 LU loudness parity).">
+<meta property="og:title" content="luroufan-tts v4.3: Bilingual Taiwan Mandarin & English TTS in the browser">
+<meta property="og:description" content="Type Taiwan Mandarin, English, or code-switched text and your browser reads it aloud locally. Studio-grade Q8_0 dual-voice bilingual model (Female + Male built-in, 0.08 LU loudness parity).">
 <meta property="og:image" content="https://luroufan-tts.jakevin.uk/banner.png">
 <meta name="theme-color" content="#1c6b4a">
 <link rel="alternate" hreflang="zh-Hant" href="https://luroufan-tts.jakevin.uk/">
@@ -36,7 +36,7 @@
       </div>
     </form>
     <div id="rice" lang="zh-Hant" aria-live="off"></div>
-    <p class="status"><span id="note" role="status">The first visit downloads 5.50 MiB (5.02 MiB gzip), cached locally on this device.</span> <a id="save" download="luroufan-tts.wav" hidden>Save WAV</a></p>
+    <p class="status"><span id="note" role="status">The first visit downloads 7.45 MiB (6.86 MiB gzip), cached locally on this device.</span> <a id="save" download="luroufan-tts.wav" hidden>Save WAV</a></p>
     <div id="samples">
       <button type="button"><span lang="zh-Hant">今天下午兩點有 AI meeting，記得開 Wi-Fi 測試 live demo！</span><small>We have an AI meeting at 2 PM today; turn on Wi-Fi to test the live demo!</small></button>
       <button type="button"><span lang="zh-Hant">哈囉！今天星期三，我們一起去台北西門町逛街吃滷肉飯，記得把垃圾拿去丟掉喔！</span><small>Hi! It's Wednesday—let's get braised pork rice in Ximending and take out the trash.</small></button>
@@ -46,14 +46,14 @@
   </section>
 
   <section class="facts">
-    <div><strong>5.50 MiB</strong><p>First load (5.02 MiB gzip): 1.22 MiB WASM + 1.39 MiB Taiwan frontend + 2.89 MiB dual-voice <code>Q4_1</code> model.</p></div>
-    <div><strong>0 KiB voice swap</strong><p>Decoupled bilingual encoders and Taiwan timbres for instant Female/Male switching (<code>.film.gguf</code> API retained for extras).</p></div>
-    <div><strong>~85× real time</strong><p>Pure Rust <code>luroufan-yomi</code> + <code>en_frontend</code> (<code>#1</code> EN word boundaries) inside <code>chibi-runtime</code> WebAssembly.</p></div>
+    <div><strong>7.45 MiB</strong><p>First load (6.86 MiB gzip): 1.22 MiB WASM + 1.39 MiB Taiwan frontend + 4.83 MiB dual-voice <code>Q8_0</code> model.</p></div>
+    <div><strong>0 KiB voice swap</strong><p>Decoupled bilingual encoders and Taiwan timbres, BS.1770 loudness aligned (0.08 LU diff, 0 clips) for instant switching.</p></div>
+    <div><strong>~71× real time</strong><p>Pure Rust <code>luroufan-yomi</code> + <code>en_frontend</code> (<code>#1</code> EN word boundaries) inside <code>chibi-runtime</code> WebAssembly.</p></div>
   </section>
 
   <section>
-    <h2>How it works (v4.2 Preview)</h2>
-    <p>v4.2 upgrades the <code>zh-en-l1-1</code> bilingual pipeline for natural modern English and seamless code-switching: the frontend inserts <code>#1</code> boundaries between English words and maps colons to <code>…</code>; training balances 3 streams (40% real CV25 Taiwan Mandarin, 35% LibriTTS-R English, and 25% same-speaker modern conversational English cloned via Apache-2.0 <code>Qwen3-TTS-12Hz-1.7B-Base</code>, 987 QC-passed clips); and training/vocoding add 14-obstruent <code>unvoiced_harmonic_loss</code> plus Hann-smoothed <code>phase_noise=1.0</code>. The exported <strong><code>Q4_1</code></strong> dual-voice model uses <code>-18.8 LUFS</code>-targeted loudness calibration (<code>output_gain=0.9835</code>, 0 clips) with both <strong>Luroufan (Female)</strong> and <strong>Luroufan (Male)</strong> baked into one file.</p>
+    <h2>How it works (v4.3 Preview)</h2>
+    <p>v4.3 fine-tunes from the Apache-2.0 <code>mili-tts v0.3.0</code> bilingual F16 trunk on studio-mastered (<code>-16 LUFS</code> warm EQ) CV25 Taiwan Mandarin, same-speaker modern conversational English cloned via <code>Qwen3-TTS-12Hz-1.7B-Base</code> (926 clips, <code>WER &lt;= 6%</code>), and pure-English Mili self-replay anchors (zero Mainland Mandarin). It uses the full Mili GAN recipe (<code>feature_matching=30</code>, <code>teacher→0.0</code>, full-utterance vocoding, <code>phase_noise=1.0</code>) and ships at <strong><code>Q8_0</code></strong> precision to eliminate <code>Q4_1</code> timing drift, with <code>0.08 LU</code> BS.1770 loudness parity between <strong>Luroufan (Female)</strong> and <strong>Luroufan (Male)</strong>.</p>
     <a class="figure" href="architecture.png"><img src="architecture.png" alt="From text to speech: bilingual frontend, tokens, bilingual acoustic model, and waveform" width="1800" height="1180" loading="lazy"></a>
   </section>
 
@@ -66,7 +66,7 @@
 
   <section>
     <h2>License &amp; credits</h2>
-    <p>Code and exported models are Apache-2.0. Training audio is CC0-1.0 from <a href="https://huggingface.co/datasets/JacobLinCool/common_voice_25_zh-TW_taiwan_accent">Common Voice 25 zh-TW (Taiwan accent)</a> and CC-BY-4.0 from LibriTTS-R <code>train.clean.100</code>.</p>
+    <p>Code and exported models are Apache-2.0. The bilingual acoustic trunk is fine-tuned from Apache-2.0 <a href="https://huggingface.co/kevinzhow/mili-tts">kevinzhow/mili-tts</a> (<code>v0.3.0</code> F16 trunk); same-speaker modern English training data is synthesized via Apache-2.0 <code>Qwen/Qwen3-TTS-12Hz-1.7B-Base</code>; Taiwan Mandarin audio is CC0-1.0 from <a href="https://huggingface.co/datasets/JacobLinCool/common_voice_25_zh-TW_taiwan_accent">Common Voice 25 zh-TW (Taiwan accent)</a>.</p>
   </section>
 </main>
 
