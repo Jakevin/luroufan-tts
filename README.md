@@ -3,7 +3,7 @@
 </p>
 
 <p align="center">
-  <strong>luroufan-tts v3.1</strong> — 100% 從頭訓練台灣國語純 <code>chibi-tts</code>／<code>chibi-runtime</code> 端側語音合成（總下載僅 <code>3.32 MiB</code>／gzip <code>3.02 MiB</code>，瀏覽器離線合成 24 kHz 語音）
+  <strong>luroufan-tts v4.5</strong> — 台灣國語・英語雙語端側語音合成（凍結 Mili <code>v0.3.0</code> 錄音室底座＋<code>125 KiB</code> 台灣 FiLM 適配器，首次下載 <code>7.57 MiB</code>／gzip <code>6.98 MiB</code>，切換男聲僅需額外 <code>125 KiB</code>）
 </p>
 
 <p align="center">
@@ -16,7 +16,33 @@
 
 ---
 
-## v3.1 架構亮點（純 `chibi-tts` + 台灣原生 `luroufan-yomi`）
+## v4.5 雙語架構亮點（凍結錄音室底座＋`125 KiB` 台灣 FiLM 適配器）
+
+`luroufan-tts v4.5` 支援**台灣國語、英語與中英夾雜（code-switched）**瀏覽器離線合成，採用與 `mili-tts v0.3.3` 相同的凍結雙語底座＋小型 FiLM 適配器架構：
+
+1. **凍結 Apache-2.0 `mili-tts v0.3.0` 雙語 `Q8_0` 底座**（`4.83 MiB`，PyTorch 狀態 SHA256 `d8f5bd0be100` 訓練前後驗證零變動）：完整保留錄音室級 Vocoder 與英文自然度，避免微調破壞音質。
+2. **`125 KiB` 台灣男女雙聲部 `.film.gguf` 適配器**（`128,032 B` / `118 KiB` gzip，記憶體內毫秒級熱切換）：
+   - 中文改從未 EQ 的原始 CV25 台灣口音音檔重新做 **Studio Presence EQ**（消除舊版低頻悶感）。
+   - 英文採與男女聲 **F0 精準對齊**的乾淨錨點（女聲對齊 `suqing`；男聲 `LibriTTS-R en_spk_45`＋對齊 `luchuan`），將女聲中英 F0 落差從 `24.3 Hz` 降至 **`9.5 Hz`**，男聲僅 **`4.2 Hz`**。
+3. **純 Rust 雙語前端（`luroufan-yomi`＋`en_frontend`）與 `#1` 韻律停頓收斂**：
+   - 新增詞邊界保護、`is_prosodic_enclitic` 與機率門檻（`p_break >= 0.78`），將 `zh_0` 的 `#1` 停頓從 **18 → 8 個**（`zh_2 → 4 個`），詞內零誤切；英文內建 CMUdict、同形異音詞判斷與弱讀規則（含 `#1` 英文詞界）。
+
+| 聲部適配器 | 大小 (raw / gzip) | `zh_cer` (N=30) | `en_wer` (N=10) | `zh_tw_prob` | `zh_f0` / `en_f0` (落差) | `zh_hf_flat` / `en_hf_flat` | WASM `relaxed` 速度 |
+| --- | ---: | ---: | ---: | ---: | ---: | ---: | ---: |
+| **`luroufan-v4_5-girl-q8_0.film.gguf`** | **`125 KiB` / `118 KiB`** | **`3.80%`** | **`3.42%`** | **`0.7742`** | **`245.0` / `235.4 Hz` (`9.5 Hz`)** | **`0.4292` / `0.4118`** | **`70.9× RT`** |
+| **`luroufan-v4_5-boy-q8_0.film.gguf`** | **`125 KiB` / `118 KiB`** | `5.29%` | **`2.56%`** | **`0.8042`** | **`103.8` / `99.6 Hz` (`4.2 Hz`)** | **`0.4748` / `0.4258`** | **`67.8× RT`** |
+
+- **首次下載總量（`relaxed`）**：**`7.57 MiB` raw（`7,937,060 B`）／`6.98 MiB` gzip（`7,320,976 B`）**，包含雙語 WASM `1.23 MiB`、台灣前端 `1.39 MiB`、凍結底座 `4.83 MiB`、預設女聲 FiLM `125 KiB`；全程 **0 削波**。
+
+### 網站一行直接使用
+
+```html
+<button onclick="import('https://luroufan-tts.jakevin.uk/luroufan.js').then(m => m.speak('今天下午兩點有 AI meeting，記得開 Wi-Fi 測試 live demo！'))">唸出來</button>
+```
+
+---
+
+## v3.1 架構亮點（純中文極致壓縮：`3.32 MiB` / `Q2_QAT`）
 
 `luroufan-tts` v3.1 為 **100% 純 `chibi-tts`／`chibi-runtime` + 台灣原生 `luroufan-yomi` v2.1**（零 `mili-tts`／AISHELL-3 權重、零 `jieba`／`OpenCC`／`lexicon.bin`）：
 
@@ -51,24 +77,27 @@
 ## 檔案結構
 
 - `crates/core/` — Apache-2.0 `chibi-core`（支援 `F32, F16, Q8_0, Q4_1, Q2_LM`）
-- `crates/tts/` — Apache-2.0 `chibi-tts` 推論引擎（`zh-l1-1` layout-2）
-- `crates/yomi/` — 純 Rust 台灣原生神經前端 `luroufan-yomi`（含 CLI `luroufan-yomi`）
-- `crates/web/` — `LuroufanEngine` WebAssembly 綁定
-- `python/luroufan_tts/` — `yomi` 與 `acoustic` 訓練／推論／GGUF 匯出套件
+- `crates/tts/` — Apache-2.0 `chibi-tts` 推論引擎（`zh-l1-1` / `zh-en-l1-1` 與 `luroufan_film_v1` 適配器）
+- `crates/en_frontend/` — 純 Rust 英文前端（CMUdict、同形異音詞消歧、弱讀、OOV 形態規則）
+- `crates/yomi/` — 純 Rust 台灣原生神經前端 `luroufan-yomi`（含雙語路由與 CLI `luroufan-yomi`）
+- `crates/web/` — `LuroufanEngine` WebAssembly 綁定（支援 `speak` 與 `speak_with_film`）
+- `python/luroufan_tts/` — `yomi` 與 `acoustic` 訓練／推論／FiLM／GGUF 匯出套件
 - `web/` — 零依賴網站 SDK（`luroufan.js`）與靜態 Demo 頁建置工具（`build.mjs`）
-- `tests/` — v2 單元測試
+- `tests/` — 單元與雙語 FiLM 測試
 
 ## 建置與測試
 
 ```bash
 # Rust workspace 測試
-RUSTFLAGS="-D warnings" cargo test --workspace --release
+cargo test --workspace
 
 # Python 測試
 .venv/bin/pytest tests/ -v
 
-# 建置純 chibi WebAssembly 靜態網站至 web/dist/
-node web/build.mjs outputs/v2/luroufan-yomi-v2-q4_1.gguf outputs/v3_1/luroufan-girl-v3_1-q2_qat.gguf
+# 建置 v4.5 雙語 FiLM 靜態網站至 web/dist/
+node web/build.mjs outputs/v4_5/luroufan-yomi-v2-q8_0.gguf \
+  assets_hf/mili-tts-bilingual/mili-tts-zh-en-v0.3.0-trunk-pn1p0-q8_0.gguf \
+  --film outputs/v4_5/luroufan-v4_5-girl-q8_0.film.gguf outputs/v4_5/luroufan-v4_5-boy-q8_0.film.gguf
 ```
 
 ## 論文與引用 / Paper & Citation
@@ -89,5 +118,5 @@ node web/build.mjs outputs/v2/luroufan-yomi-v2-q4_1.gguf outputs/v3_1/luroufan-g
 
 - 本專案程式碼與模型匯出採 [Apache-2.0](LICENSE) 授權。
 - 聲學架構與執行期源自 [simulacra-inc/chibi-tts](https://github.com/simulacra-inc/chibi-tts) 與 [simulacra-inc/chibi-runtime](https://github.com/simulacra-inc/chibi-runtime)（始於 n4ze3m 的 [tiny-voca](https://github.com/n4ze3m/tiny-voca)，Rust 實作基礎來自 [kevinzhow/chibi_tts_flutter](https://github.com/kevinzhow/chibi_tts_flutter)）。
-- 中文 72 音標配置概念致敬 [kevinzhow/mili-tts](https://github.com/kevinzhow/mili-tts)（v3.1 不包含其程式碼、前端或模型權重）。
-- 訓練語料來自 [JacobLinCool/common_voice_25_zh-TW_taiwan_accent](https://huggingface.co/datasets/JacobLinCool/common_voice_25_zh-TW_taiwan_accent)（`CC0-1.0`）。
+- v4.5 凍結雙語聲學底座與純英文錨點來自 Apache-2.0 授權之 [kevinzhow/mili-tts](https://huggingface.co/kevinzhow/mili-tts)（`v0.3.0` / `v0.3.1`）；男聲真人英文語料來自 CC-BY-4.0 授權之 `LibriTTS-R` `train-clean-100`（`en_spk_45`）。
+- 台灣國語訓練語料來自 [JacobLinCool/common_voice_25_zh-TW_taiwan_accent](https://huggingface.co/datasets/JacobLinCool/common_voice_25_zh-TW_taiwan_accent)（`CC0-1.0`）。

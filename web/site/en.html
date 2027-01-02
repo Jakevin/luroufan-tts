@@ -36,7 +36,7 @@
       </div>
     </form>
     <div id="rice" lang="zh-Hant" aria-live="off"></div>
-    <p class="status"><span id="note" role="status">The first visit downloads ~7.57 MiB (cached locally). Switching to the male voice adds only 125 KiB.</span> <a id="save" download="luroufan-tts.wav" hidden>Save WAV</a></p>
+    <p class="status"><span id="note" role="status">The first visit downloads 7.57 MiB (6.98 MiB gzip, cached locally). Switching to the male voice adds only 125 KiB.</span> <a id="save" download="luroufan-tts.wav" hidden>Save WAV</a></p>
     <div id="samples">
       <button type="button"><span lang="zh-Hant">今天下午兩點有 AI meeting，記得開 Wi-Fi 測試 live demo！</span><small>We have an AI meeting at 2 PM today; turn on Wi-Fi to test the live demo!</small></button>
       <button type="button"><span lang="zh-Hant">哈囉！今天星期三，我們一起去台北西門町逛街吃滷肉飯，記得把垃圾拿去丟掉喔！</span><small>Hi! It's Wednesday—let's get braised pork rice in Ximending and take out the trash.</small></button>
@@ -46,13 +46,13 @@
   </section>
 
   <section class="facts">
-    <div><strong>7.57 MiB</strong><p>First load: 1.22 MiB WASM + 1.39 MiB Taiwan frontend + 4.83 MiB frozen <code>Q8_0</code> trunk + 125 KiB female FiLM.</p></div>
+    <div><strong>7.57 MiB</strong><p>First load (6.98 MiB gzip): 1.23 MiB WASM + 1.39 MiB Taiwan frontend + 4.83 MiB frozen <code>Q8_0</code> trunk + 125 KiB female FiLM.</p></div>
     <div><strong>125 KiB voice swap</strong><p>Each Taiwan voice is a self-contained <code>.film.gguf</code> adapter hot-swapped in memory over the unchanged studio trunk.</p></div>
     <div><strong>Phrase-level breaks</strong><p>Fixed <code>#1</code> prosodic word boundaries (<code>zh_0</code>: 18→8 breaks) with F0-matched bilingual anchors for smooth code-switching.</p></div>
   </section>
 
   <section>
-    <h2>How it works (v4.5 Preview)</h2>
+    <h2>How it works (v4.5)</h2>
     <p>v4.5 adopts the same <strong>frozen bilingual trunk + compact FiLM adapter</strong> design as <code>mili-tts v0.3.3</code>: the Apache-2.0 <code>mili-tts v0.3.0</code> <code>Q8_0</code> studio trunk is locked (SHA256 verified unchanged), preserving its clean vocoder and English prosody while training only <strong><code>125 KiB</code> <code>.film.gguf</code> adapters</strong> for Taiwan Mandarin voices. Raw un-EQ'd CV25 recordings are re-mastered with Studio Presence EQ (removing the muffled low-mid boost of v4.3/v4.4), paired with F0-matched clean English anchors (cutting the ZH↔EN pitch gap from <code>24.3 Hz</code> to <strong><code>9.5 Hz</code></strong> for female and <strong><code>4.2 Hz</code></strong> for male), and driven by constrained <code>#1</code> word-boundary breaks in <code>luroufan-yomi</code>. Measured female ZH CER improves to <strong><code>3.80%</code></strong> (EN WER <code>3.42%</code>, TW accent prob <code>0.7742</code>); male EN WER is <strong><code>2.56%</code></strong> (TW accent prob <code>0.8042</code>), with zero clipping.</p>
     <a class="figure" href="architecture.png"><img src="architecture.png" alt="From text to speech: bilingual frontend, tokens, bilingual acoustic model, and waveform" width="1800" height="1180" loading="lazy"></a>
   </section>

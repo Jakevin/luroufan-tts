@@ -39,7 +39,7 @@
       </div>
     </form>
     <div id="rice" aria-live="off"></div>
-    <p class="status"><span id="note" role="status">第一次開啟需下載雙語底座與預設女聲（約 7.57 MiB），切換男聲僅需額外 125 KiB，之後會快取在這台裝置上。</span> <a id="save" download="luroufan-tts.wav" hidden>下載 WAV</a></p>
+    <p class="status"><span id="note" role="status">第一次開啟需下載雙語底座與預設女聲（7.57 MiB，gzip 6.98 MiB），切換男聲僅需額外 125 KiB，之後會快取在這台裝置上。</span> <a id="save" download="luroufan-tts.wav" hidden>下載 WAV</a></p>
     <div id="samples">
       <button type="button">今天下午兩點有 AI meeting，記得開 Wi-Fi 測試 live demo！</button>
       <button type="button">哈囉！今天星期三，我們一起去台北西門町逛街吃滷肉飯，記得把垃圾拿去丟掉喔！</button>
@@ -49,13 +49,13 @@
   </section>
 
   <section class="facts">
-    <div><strong>7.57 MiB</strong><p>首次下載：雙語 WASM 1.22 MiB＋台灣前端 1.39 MiB＋凍結 <code>Q8_0</code> 底座 4.83 MiB＋女聲 FiLM 125 KiB。</p></div>
+    <div><strong>7.57 MiB</strong><p>首次下載（gzip 6.98 MiB）：雙語 WASM 1.23 MiB＋台灣前端 1.39 MiB＋凍結 <code>Q8_0</code> 底座 4.83 MiB＋女聲 FiLM 125 KiB。</p></div>
     <div><strong>125 KiB 換聲</strong><p>完全凍結錄音室雙語底座，每個台灣聲音僅需 <code>125 KiB</code> <code>.film.gguf</code> 適配器，記憶體內毫秒級切換。</p></div>
     <div><strong>詞邊界停頓</strong><p>修正 <code>#1</code> 詞內過度切斷（<code>zh_0</code> 18→8 個停頓），搭配 F0 對齊雙語錨點，中英切換更連貫自然。</p></div>
   </section>
 
   <section>
-    <h2>運作方式（v4.5 Preview）</h2>
+    <h2>運作方式（v4.5）</h2>
     <p>v4.5 徹底改採與 <code>mili-tts v0.3.3</code> 相同的<strong>凍結雙語底座＋小型 FiLM 適配器</strong>架構：直接鎖死 Apache-2.0 <code>mili-tts v0.3.0</code> 官方 <code>Q8_0</code> 錄音室雙語底座（SHA256 全程驗證未變動），只在台灣資料上訓練 <strong><code>125 KiB</code> <code>.film.gguf</code> 適配器</strong>，保留原汁原味的錄音室 Vocoder 與英文自然度。中文改從未 EQ 的原始 CV25 台灣口音音檔重新做<strong>清晰化母帶 EQ</strong>（消除舊版低頻悶感），英文改採與男女聲 <strong>F0 精準對齊</strong>的乾淨錨點（女聲中英 F0 差由 <code>24.3 Hz</code> 降至 <strong><code>9.5 Hz</code></strong>，男聲僅 <strong><code>4.2 Hz</code></strong>），搭配新版 <code>luroufan-yomi</code> 詞邊界 <code>#1</code> 停頓收斂。實測女聲中文 CER 降至 <strong><code>3.80%</code></strong>（英文 <code>3.42%</code>、台灣口音分數 <code>0.7742</code>），男聲英文 WER <strong><code>2.56%</code></strong>（台灣口音分數 <code>0.8042</code>），全程零削波。</p>
     <a class="figure" href="architecture.png"><img src="architecture.png" alt="從文字到聲音：雙語前端、詞元、雙語聲學模型與波形" width="1800" height="1180" loading="lazy"></a>
   </section>

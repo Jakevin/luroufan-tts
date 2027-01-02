@@ -18,7 +18,7 @@ concurrency:
 
 env:
   # The revision of huggingface.co/Jakevin/luroufan-tts the page serves. The checksums below belong to it.
-  WEIGHTS: e4a509b3f7a5f29abd2ab7656aa56232b6823c91
+  WEIGHTS: 35a01d3d4a39b364ff9cbc210e6059fba84b31a7
   WASM_BINDGEN: 0.2.130
 
 jobs:
@@ -42,15 +42,21 @@ jobs:
       - name: Download the weights
         working-directory: ${{ runner.temp }}
         run: |
-          for file in luroufan-tts-zh/luroufan-girl-v3_1-q2_qat.gguf luroufan-yomi/luroufan-yomi-v2-q4_1.gguf; do
+          for file in \
+            luroufan-yomi/luroufan-yomi-v2-q4_1.gguf \
+            luroufan-tts-bilingual/mili-tts-zh-en-v0.3.0-trunk-pn1p0-q8_0.gguf \
+            luroufan-tts-bilingual/luroufan-v4_5-girl-q8_0.film.gguf \
+            luroufan-tts-bilingual/luroufan-v4_5-boy-q8_0.film.gguf; do
             curl -fsSLO --retry 3 "https://huggingface.co/Jakevin/luroufan-tts/resolve/$WEIGHTS/$file"
           done
           sha256sum --check <<'SUMS'
-          c7912d2510183827b83083e98f30c833336ca9a774d2050fce6681e4523c38f3  luroufan-girl-v3_1-q2_qat.gguf
           db15d66508e9d732529602a6f124fe2f1502b6eabe5fd289c69f957c0d636bc8  luroufan-yomi-v2-q4_1.gguf
+          7d906c8c849f80d1bec8a5b61e368c3bcbd0ac3d2d1cdcf8dfcf5fe550d3b5a6  mili-tts-zh-en-v0.3.0-trunk-pn1p0-q8_0.gguf
+          38884dafbb0736e0b81009b13787e093644041e4f8a754acd04d51375c4e07b8  luroufan-v4_5-girl-q8_0.film.gguf
+          d397ca26ade27418094c18e430b99a39ac3522d2a810b49ccc716afaa2db2ec8  luroufan-v4_5-boy-q8_0.film.gguf
           SUMS
       - name: Build the page
-        run: node web/build.mjs "$RUNNER_TEMP/luroufan-yomi-v2-q4_1.gguf" "$RUNNER_TEMP/luroufan-girl-v3_1-q2_qat.gguf"
+        run: node web/build.mjs "$RUNNER_TEMP/luroufan-yomi-v2-q4_1.gguf" "$RUNNER_TEMP/mili-tts-zh-en-v0.3.0-trunk-pn1p0-q8_0.gguf" --film "$RUNNER_TEMP/luroufan-v4_5-girl-q8_0.film.gguf" "$RUNNER_TEMP/luroufan-v4_5-boy-q8_0.film.gguf"
       - uses: actions/upload-pages-artifact@v3
         with:
           path: web/dist
